@@ -1,0 +1,36 @@
+name: Tâche à faire
+description: Demander ou assigner une fonctionnalité, un écran ou une modification précise
+title: "[Tâche] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: objectif
+    attributes:
+      label: Que faut-il faire ?
+      description: Décris le résultat attendu en une ou deux phrases simples.
+    validations:
+      required: true
+  - type: dropdown
+    id: domaine
+    attributes:
+      label: Quel domaine concerne cette tâche ?
+      options:
+        - Backend Laravel
+        - Mobile Flutter
+        - Contrat API / intégration
+        - Documentation
+        - Tests / démonstration
+    validations:
+      required: true
+  - type: textarea
+    id: fichiers
+    attributes:
+      label: Fichiers ou écrans concernés
+      description: "Exemple : mobile/lib/screens/tickets/reserve_page.dart"
+  - type: textarea
+    id: test
+    attributes:
+      label: Comment vérifier que c'est terminé ?
+      description: Donne une liste courte d'actions à réaliser.
+    validations:
+      required: true
