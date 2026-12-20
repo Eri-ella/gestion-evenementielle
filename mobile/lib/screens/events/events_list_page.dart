@@ -1,6 +1,7 @@
 // Liste des événements : charge les données du ApiService en mock.
 import 'package:evenement_app/models/event.dart';
 import 'package:evenement_app/services/api_service.dart';
+import 'package:evenement_app/widgets/app_bottom_nav.dart';
 import 'package:evenement_app/widgets/event_card.dart';
 import 'package:flutter/material.dart';
 
@@ -16,11 +17,19 @@ class _EventsListPageState extends State<EventsListPage> {
   List<Event> _events = [];
   bool _loading = true;
   String? _error;
+  final _search = TextEditingController();
+  String _category = 'Tous';
 
   @override
   void initState() {
     super.initState();
     _loadEvents();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
   }
 
   Future<void> _loadEvents() async {
@@ -55,25 +64,23 @@ class _EventsListPageState extends State<EventsListPage> {
     }
   }
 
-  Future<void> _logout() async {
-    await _api.logout();
-    if (!mounted) return;
-    Navigator.pushReplacementNamed(context, '/login');
-  }
-
   @override
   Widget build(BuildContext context) {
+    final categories = <String>{
+      'Tous',
+      ..._events.map((event) => event.category),
+    }.toList();
+    final query = _search.text.trim().toLowerCase();
+    final filtered = _events.where((event) {
+      final matchesCity =
+          query.isEmpty || event.city.toLowerCase().contains(query);
+      final matchesCategory =
+          _category == 'Tous' || event.category == _category;
+      return matchesCity && matchesCategory;
+    }).toList();
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Événements'),
-        actions: [
-          IconButton(
-            onPressed: _logout,
-            icon: const Icon(Icons.logout),
-            tooltip: 'Déconnexion',
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Événements')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -93,16 +100,80 @@ class _EventsListPageState extends State<EventsListPage> {
                 ),
               ),
             )
-          : RefreshIndicator(
-              onRefresh: _loadEvents,
-              child: ListView.builder(
-                padding: const EdgeInsets.all(8),
-                itemCount: _events.length,
-                itemBuilder: (context, index) {
-                  return EventCard(event: _events[index]);
-                },
-              ),
+          : Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: TextField(
+                    controller: _search,
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(
+                      hintText: 'Rechercher par ville',
+                      prefixIcon: Icon(Icons.search),
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  height: 48,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    scrollDirection: Axis.horizontal,
+                    itemCount: categories.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (context, index) {
+                      final category = categories[index];
+                      final selected = category == _category;
+                      return ChoiceChip(
+                        label: Text(category),
+                        selected: selected,
+                        onSelected: (_) => setState(() => _category = category),
+                        selectedColor: Theme.of(context).colorScheme.primary,
+                        labelStyle: TextStyle(
+                          color: selected
+                              ? Colors.white
+                              : Theme.of(context).colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        side: BorderSide.none,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                Expanded(
+                  child: filtered.isEmpty
+                      ? const Center(child: Text('Aucun événement trouvé.'))
+                      : RefreshIndicator(
+                          onRefresh: _loadEvents,
+                          child: GridView.builder(
+                            padding: const EdgeInsets.all(16),
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 2,
+                                  crossAxisSpacing: 12,
+                                  mainAxisSpacing: 12,
+                                  childAspectRatio: 0.72,
+                                ),
+                            itemCount: filtered.length,
+                            itemBuilder: (context, index) {
+                              final event = filtered[index];
+                              return EventCard(
+                                event: event,
+                                onTap: () => Navigator.pushNamed(
+                                  context,
+                                  '/event-detail',
+                                  arguments: event.id,
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                ),
+              ],
             ),
+      bottomNavigationBar: const AppBottomNav(selectedIndex: 0),
     );
   }
 }

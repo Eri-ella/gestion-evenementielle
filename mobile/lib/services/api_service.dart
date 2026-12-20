@@ -18,6 +18,14 @@ class ApiException implements Exception {
 
 class ApiService {
   static const String _tokenKey = 'auth_token';
+  static final Set<int> _mockSubscribedIds = <int>{};
+  static final Set<int> _mockReadNotificationIds = <int>{};
+
+  // Remet le mock à zéro entre deux démonstrations ou deux tests.
+  static void resetMockState() {
+    _mockSubscribedIds.clear();
+    _mockReadNotificationIds.clear();
+  }
 
   // Stocke le token reçu au login/register.
   Future<void> saveToken(String token) async {
@@ -180,11 +188,9 @@ class ApiService {
   // GET /events/{id}.
   Future<Map<String, dynamic>> getEvent(int id) async {
     if (useMock) {
-      final event = _mockEvents().firstWhere(
-        (e) => e['id'] == id,
-        orElse: () => _mockEvents().first,
-      );
-      return {'data': event};
+      final events = _mockEvents();
+      final index = events.indexWhere((e) => e['id'] == id);
+      return {'data': events[index == -1 ? 0 : index]};
     }
     return await _get('/events/$id') as Map<String, dynamic>;
   }
@@ -212,19 +218,29 @@ class ApiService {
 
   // POST /events/{id}/subscribe.
   Future<void> subscribe(int id) async {
-    if (useMock) return;
+    if (useMock) {
+      _mockSubscribedIds.add(id);
+      return;
+    }
     await _post('/events/$id/subscribe');
   }
 
   // DELETE /events/{id}/subscribe.
   Future<void> unsubscribe(int id) async {
-    if (useMock) return;
+    if (useMock) {
+      _mockSubscribedIds.remove(id);
+      return;
+    }
     await _delete('/events/$id/subscribe');
   }
 
   // GET /events/{id}/announcements.
   Future<List<dynamic>> getAnnouncements(int id) async {
-    if (useMock) return _mockAnnouncements();
+    if (useMock) {
+      return _mockAnnouncements()
+          .where((item) => item['event_id'] == id)
+          .toList();
+    }
     final data =
         await _get('/events/$id/announcements') as Map<String, dynamic>;
     return data['data'] as List<dynamic>;
@@ -254,7 +270,12 @@ class ApiService {
 
   // PATCH /notifications/{id}/read.
   Future<Map<String, dynamic>> markNotificationRead(int id) async {
-    if (useMock) return {'data': _mockNotifications().first};
+    if (useMock) {
+      _mockReadNotificationIds.add(id);
+      final notifications = _mockNotifications();
+      final index = notifications.indexWhere((item) => item['id'] == id);
+      return {'data': notifications[index == -1 ? 0 : index]};
+    }
     return await _patch('/notifications/$id/read') as Map<String, dynamic>;
   }
 
@@ -286,68 +307,74 @@ class ApiService {
     'is_verified': role == 'organizer',
   };
 
-  List<Map<String, dynamic>> _mockEvents() => [
-    {
-      'id': 1,
-      'title': 'Concert Live',
-      'description': 'Un grand concert avec des artistes locaux.',
-      'city': 'Cotonou',
-      'category': 'Musique',
-      'start_date': '2026-12-30T18:00:00Z',
-      'price': 5000,
-      'tickets_available': 120,
-      'organizer_id': 2,
-      'is_subscribed': false,
-    },
-    {
-      'id': 2,
-      'title': 'Festival Afro Vibes',
-      'description': 'Une soirée festive autour de la musique afro.',
-      'city': 'Cotonou',
-      'category': 'Musique',
-      'start_date': '2027-01-10T20:00:00Z',
-      'price': 8000,
-      'tickets_available': 200,
-      'organizer_id': 2,
-      'is_subscribed': false,
-    },
-    {
-      'id': 3,
-      'title': 'Conférence Tech Bénin',
-      'description': 'Rencontre autour du numérique et des startups.',
-      'city': 'Cotonou',
-      'category': 'Tech',
-      'start_date': '2027-01-15T09:00:00Z',
-      'price': 0,
-      'tickets_available': 80,
-      'organizer_id': 2,
-      'is_subscribed': false,
-    },
-    {
-      'id': 4,
-      'title': 'Atelier Cuisine Locale',
-      'description': 'Apprenez à préparer des plats traditionnels.',
-      'city': 'Porto-Novo',
-      'category': 'Cuisine',
-      'start_date': '2027-01-20T14:00:00Z',
-      'price': 3000,
-      'tickets_available': 30,
-      'organizer_id': 2,
-      'is_subscribed': false,
-    },
-    {
-      'id': 5,
-      'title': 'Meetup Développeurs',
-      'description': 'Échanges entre développeurs sur Laravel et Flutter.',
-      'city': 'Porto-Novo',
-      'category': 'Tech',
-      'start_date': '2027-02-05T16:00:00Z',
-      'price': 1000,
-      'tickets_available': 50,
-      'organizer_id': 2,
-      'is_subscribed': false,
-    },
-  ];
+  List<Map<String, dynamic>> _mockEvents() {
+    final events = [
+      {
+        'id': 1,
+        'title': 'Concert Live',
+        'description': 'Un grand concert avec des artistes locaux.',
+        'city': 'Cotonou',
+        'category': 'Musique',
+        'start_date': '2026-12-30T18:00:00Z',
+        'price': 5000,
+        'tickets_available': 120,
+        'organizer_id': 2,
+        'is_subscribed': false,
+      },
+      {
+        'id': 2,
+        'title': 'Festival Afro Vibes',
+        'description': 'Une soirée festive autour de la musique afro.',
+        'city': 'Cotonou',
+        'category': 'Musique',
+        'start_date': '2027-01-10T20:00:00Z',
+        'price': 8000,
+        'tickets_available': 200,
+        'organizer_id': 2,
+        'is_subscribed': false,
+      },
+      {
+        'id': 3,
+        'title': 'Conférence Tech Bénin',
+        'description': 'Rencontre autour du numérique et des startups.',
+        'city': 'Cotonou',
+        'category': 'Tech',
+        'start_date': '2027-01-15T09:00:00Z',
+        'price': 0,
+        'tickets_available': 80,
+        'organizer_id': 2,
+        'is_subscribed': false,
+      },
+      {
+        'id': 4,
+        'title': 'Atelier Cuisine Locale',
+        'description': 'Apprenez à préparer des plats traditionnels.',
+        'city': 'Porto-Novo',
+        'category': 'Cuisine',
+        'start_date': '2027-01-20T14:00:00Z',
+        'price': 3000,
+        'tickets_available': 30,
+        'organizer_id': 2,
+        'is_subscribed': false,
+      },
+      {
+        'id': 5,
+        'title': 'Meetup Développeurs',
+        'description': 'Échanges entre développeurs sur Laravel et Flutter.',
+        'city': 'Porto-Novo',
+        'category': 'Tech',
+        'start_date': '2027-02-05T16:00:00Z',
+        'price': 1000,
+        'tickets_available': 50,
+        'organizer_id': 2,
+        'is_subscribed': false,
+      },
+    ];
+    for (final event in events) {
+      event['is_subscribed'] = _mockSubscribedIds.contains(event['id']);
+    }
+    return events;
+  }
 
   Map<String, dynamic> _mockMeta() => {
     'current_page': 1,
@@ -365,15 +392,22 @@ class ApiService {
     },
   ];
 
-  List<Map<String, dynamic>> _mockNotifications() => [
-    {
-      'id': 1,
-      'event_id': 1,
-      'message': "Nouvelle annonce : changement d'horaire.",
-      'is_read': false,
-      'created_at': '2026-12-21T10:00:00Z',
-    },
-  ];
+  List<Map<String, dynamic>> _mockNotifications() {
+    final notifications = [
+      {
+        'id': 1,
+        'event_id': 1,
+        'message': "Nouvelle annonce : changement d'horaire.",
+        'created_at': '2026-12-21T10:00:00Z',
+      },
+    ];
+    for (final notification in notifications) {
+      notification['is_read'] = _mockReadNotificationIds.contains(
+        notification['id'],
+      );
+    }
+    return notifications;
+  }
 
   Map<String, dynamic> _mockReservation({int eventId = 1, int quantity = 1}) =>
       {

@@ -17,3 +17,6 @@ Backend : Laravel (`backend/`). Mobile : Flutter (`mobile/`). Contrat : `docs/AP
 
 ## Comptes de test
 admin@test.com, organizer@test.com, participant@test.com, mot de passe : `password`
+
+## Pour tout autre Infos 
+veuillez checker dans  Docs\STATUS.md
