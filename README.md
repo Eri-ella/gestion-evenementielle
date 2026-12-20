@@ -2,6 +2,13 @@
 
 Backend : Laravel (`backend/`). Mobile : Flutter (`mobile/`). Contrat : `docs/API_CONTRAT.md`.
 
+## Travail à plusieurs
+
+- **Commencer ici** : lire [`CONTRIBUTING.md`](CONTRIBUTING.md).
+- **Voir les tâches restantes** : [`docs/STATUS.md`](docs/STATUS.md).
+- **Respecter les noms d'API** : [`docs/API_CONTRAT.md`](docs/API_CONTRAT.md).
+- **Poser une question ou signaler un problème** : ouvrir une Issue avec le bon modèle dans l'onglet **Issues**.
+
 ## Installation backend
 1. `cd backend` puis `composer install`
 2. Copier `.env.example` en `.env`, puis `php artisan key:generate`

@@ -1,0 +1,37 @@
+name: Problème ou blocage
+description: Signaler une erreur qui empêche de continuer
+title: "[Blocage] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: objectif
+    attributes:
+      label: Que voulais-tu faire ?
+    validations:
+      required: true
+  - type: textarea
+    id: erreur
+    attributes:
+      label: Quel est le message exact ?
+      description: Colle le message complet ou décris l'écran incorrect.
+    validations:
+      required: true
+  - type: textarea
+    id: deja
+    attributes:
+      label: Qu'as-tu déjà essayé ?
+      description: Cite les commandes ou fichiers que tu as déjà vérifiés.
+    validations:
+      required: true
+  - type: dropdown
+    id: domaine
+    attributes:
+      label: Quel domaine est concerné ?
+      options:
+        - Backend Laravel
+        - Mobile Flutter
+        - Git / Pull Request
+        - Base de données
+        - Contrat API / intégration
+    validations:
+      required: true
