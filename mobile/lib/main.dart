@@ -11,10 +11,18 @@ import 'package:evenement_app/screens/profile/profile_page.dart';
 import 'package:evenement_app/screens/tickets/my_tickets_page.dart';
 import 'package:evenement_app/screens/tickets/reserve_page.dart';
 import 'package:evenement_app/screens/tickets/tickets_page.dart';
+import 'package:evenement_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
 void main() {
   runApp(const MyApp());
+}
+
+int _eventIdFrom(RouteSettings settings) {
+  final arguments = settings.arguments;
+  if (arguments is int) return arguments;
+  if (arguments is String) return int.tryParse(arguments) ?? 1;
+  return 1;
 }
 
 class MyApp extends StatelessWidget {
@@ -24,10 +32,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Gestion événementielle',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        useMaterial3: true,
-      ),
+      theme: AppTheme.light,
       initialRoute: '/login',
       // Toutes les routes nommées de l'application.
       routes: {
@@ -35,8 +40,6 @@ class MyApp extends StatelessWidget {
         '/login': (context) => const LoginPage(),
         '/register': (context) => const RegisterPage(),
         '/events': (context) => const EventsListPage(),
-        '/event-detail': (context) => const EventDetailPage(),
-        '/announcements': (context) => const AnnouncementsPage(),
         '/notifications': (context) => const NotificationsPage(),
         '/tickets': (context) => const TicketsPage(),
         '/reserve': (context) => const ReservePage(),
@@ -44,6 +47,21 @@ class MyApp extends StatelessWidget {
         '/organizer': (context) => const OrganizerPage(),
         '/create-event': (context) => const CreateEventPage(),
         '/profile': (context) => const ProfilePage(),
+      },
+      onGenerateRoute: (settings) {
+        if (settings.name == '/event-detail') {
+          return MaterialPageRoute(
+            settings: settings,
+            builder: (_) => EventDetailPage(eventId: _eventIdFrom(settings)),
+          );
+        }
+        if (settings.name == '/announcements') {
+          return MaterialPageRoute(
+            settings: settings,
+            builder: (_) => AnnouncementsPage(eventId: _eventIdFrom(settings)),
+          );
+        }
+        return null;
       },
     );
   }

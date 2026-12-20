@@ -1,15 +1,357 @@
-// Écran vide : détail d'un événement (à faire par B).
+import 'package:evenement_app/models/announcement.dart';
+import 'package:evenement_app/models/event.dart';
+import 'package:evenement_app/services/api_service.dart';
+import 'package:evenement_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
-class EventDetailPage extends StatelessWidget {
-  const EventDetailPage({super.key});
+class EventDetailPage extends StatefulWidget {
+  final int eventId;
+
+  const EventDetailPage({super.key, required this.eventId});
+
+  @override
+  State<EventDetailPage> createState() => _EventDetailPageState();
+}
+
+class _EventDetailPageState extends State<EventDetailPage> {
+  final _api = ApiService();
+  Event? _event;
+  List<Announcement> _announcements = [];
+  bool _loading = true;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadEvent();
+  }
+
+  Future<void> _loadEvent() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+
+    try {
+      final response = await _api.getEvent(widget.eventId);
+      final event = Event.fromJson(response['data'] as Map<String, dynamic>);
+      final rawAnnouncements = await _api.getAnnouncements(widget.eventId);
+      final announcements = rawAnnouncements
+          .map((item) => Announcement.fromJson(item as Map<String, dynamic>))
+          .toList();
+      if (!mounted) return;
+      setState(() {
+        _event = event;
+        _announcements = announcements;
+        _loading = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.message;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Détail indisponible.';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _toggleSubscription() async {
+    final event = _event;
+    if (event == null) return;
+
+    setState(() => _busy = true);
+    final wasSubscribed = event.isSubscribed;
+
+    try {
+      if (wasSubscribed) {
+        await _api.unsubscribe(event.id);
+      } else {
+        await _api.subscribe(event.id);
+      }
+      await _loadEvent();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            wasSubscribed ? 'Abonnement annulé.' : 'Abonnement confirmé.',
+          ),
+        ),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String _formatPrice(double price) {
+    if (price == 0) return 'Gratuit';
+    return '${price.toStringAsFixed(0)} FCFA';
+  }
 
   @override
   Widget build(BuildContext context) {
-    // TODO membre B
+    final event = _event;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Détail de l’événement')),
-      body: const Center(child: Text('Détail à venir.')),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(_error!),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: _loadEvent,
+                      child: const Text('Réessayer'),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : Column(
+              children: [
+                _EventHeader(
+                  event: event!,
+                  busy: _busy,
+                  onBack: () => Navigator.pop(context),
+                  onToggleSubscription: _toggleSubscription,
+                ),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      Text(
+                        'À propos',
+                        style: Theme.of(context).textTheme.titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        event.description,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          height: 1.5,
+                          color: const Color(0xFF475467),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Row(
+                        children: [
+                          const Icon(Icons.event_seat_outlined),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${event.ticketsAvailable} places disponibles',
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 22),
+                      Text(
+                        'Annonces',
+                        style: Theme.of(context).textTheme.titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 10),
+                      if (_announcements.isEmpty)
+                        const Card(
+                          child: Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Text('Aucune annonce pour cet événement.'),
+                          ),
+                        )
+                      else
+                        ..._announcements.map(
+                          (announcement) => Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Card(
+                              child: ListTile(
+                                leading: const CircleAvatar(
+                                  backgroundColor: Color(0xFFE8F5F2),
+                                  foregroundColor: AppTheme.success,
+                                  child: Icon(Icons.campaign_outlined),
+                                ),
+                                title: Text(
+                                  announcement.title,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                subtitle: Text(announcement.message),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                SafeArea(
+                  top: false,
+                  child: Container(
+                    color: Colors.white,
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    child: FilledButton(
+                      onPressed: () => Navigator.pushNamed(
+                        context,
+                        '/reserve',
+                        arguments: event.id,
+                      ),
+                      child: Text(
+                        'Réserver un billet (${_formatPrice(event.price)})',
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+class _EventHeader extends StatelessWidget {
+  final Event event;
+  final bool busy;
+  final VoidCallback onBack;
+  final VoidCallback onToggleSubscription;
+
+  const _EventHeader({
+    required this.event,
+    required this.busy,
+    required this.onBack,
+    required this.onToggleSubscription,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [AppTheme.primary, Color(0xFF3E4E91)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Align(
+              alignment: Alignment.topLeft,
+              child: IconButton(
+                onPressed: onBack,
+                icon: const Icon(Icons.arrow_back, color: Colors.white),
+              ),
+            ),
+            Text(
+              event.title,
+              style: Theme.of(context).textTheme.headlineSmall
+                  ?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _HeaderChip(
+                  icon: Icons.calendar_today_outlined,
+                  label: _formatDate(event.startDate),
+                ),
+                _HeaderChip(
+                  icon: Icons.location_on_outlined,
+                  label: event.city,
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                const CircleAvatar(
+                  backgroundColor: Colors.white,
+                  foregroundColor: AppTheme.primary,
+                  child: Icon(Icons.person_outline),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    event.organizerId == null
+                        ? 'Organisateur'
+                        : 'Organisateur ${event.organizerId}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                event.isSubscribed
+                    ? OutlinedButton(
+                        onPressed: busy ? null : onToggleSubscription,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(color: Colors.white),
+                          minimumSize: const Size(120, 44),
+                        ),
+                        child: Text(busy ? 'Patientez...' : 'Se désabonner'),
+                      )
+                    : FilledButton(
+                        onPressed: busy ? null : onToggleSubscription,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppTheme.accent,
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(120, 44),
+                        ),
+                        child: Text(busy ? 'Patientez...' : "S'abonner"),
+                      ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _formatDate(String value) {
+    final date = DateTime.tryParse(value);
+    if (date == null) return value;
+    final local = date.toLocal();
+    return '${local.day.toString().padLeft(2, '0')}/${local.month.toString().padLeft(2, '0')}/${local.year}';
+  }
+}
+
+class _HeaderChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _HeaderChip({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: Colors.white),
+          const SizedBox(width: 5),
+          Text(label, style: const TextStyle(color: Colors.white)),
+        ],
+      ),
     );
   }
 }
