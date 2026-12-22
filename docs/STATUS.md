@@ -13,7 +13,7 @@ Légende : ✅ fait · 🟡 en cours · ⬜ à faire. Chacun met à jour ses lig
 | Abonnement / désabonnement | P1 | ✅ |
 | Annonces + notifications aux abonnés | P1 | ✅ |
 | Liste des notifications + marquer lue | P1 | ✅ |
-| Événements : créer / modifier / supprimer | P2 | ⬜ (stub 501) |
+| Événements : créer / modifier / supprimer | P2 | ✅ |
 
 ## Mobile écrans (B, Aryx)
 | Fonctionnalité | Priorité | État |

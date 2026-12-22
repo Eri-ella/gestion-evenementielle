@@ -80,22 +80,76 @@ class EventController extends Controller
         ]);
     }
 
-    // TODO (membre A) - création d'un événement (organizer vérifié).
+    // Créer un événement (organisateur vérifié).
     public function store(Request $request)
     {
-        return response()->json(['message' => 'Not implemented'], 501);
+        if (! $request->user()->is_verified) {
+            return response()->json(['message' => 'Accès interdit.'], 403);
+        }
+
+        $data = $request->validate($this->rules(['after:now']));
+
+        // L'organisateur est toujours l'utilisateur connecté, jamais une valeur envoyée.
+        $data['organizer_id'] = $request->user()->id;
+
+        $event = Event::create($data);
+
+        return response()->json(['data' => $this->eventData($event, false)], 201);
     }
 
-    // TODO (membre A) - mise à jour d'un événement (propriétaire).
+    // Modifier un événement (propriétaire uniquement).
     public function update(Request $request, $id)
     {
-        return response()->json(['message' => 'Not implemented'], 501);
+        $event = Event::find($id);
+
+        if (! $event) {
+            return response()->json(['message' => 'Événement introuvable.'], 404);
+        }
+
+        if ((int) $event->organizer_id !== (int) $request->user()->id) {
+            return response()->json(['message' => 'Accès interdit.'], 403);
+        }
+
+        $event->update($request->validate($this->rules()));
+
+        $isSubscribed = Subscription::where('user_id', $request->user()->id)
+            ->where('event_id', $event->id)
+            ->exists();
+
+        return response()->json(['data' => $this->eventData($event, $isSubscribed)]);
     }
 
-    // TODO (membre A) - suppression d'un événement (propriétaire).
-    public function destroy($id)
+    // Supprimer un événement (propriétaire uniquement).
+    public function destroy(Request $request, $id)
     {
-        return response()->json(['message' => 'Not implemented'], 501);
+        $event = Event::find($id);
+
+        if (! $event) {
+            return response()->json(['message' => 'Événement introuvable.'], 404);
+        }
+
+        if ((int) $event->organizer_id !== (int) $request->user()->id) {
+            return response()->json(['message' => 'Accès interdit.'], 403);
+        }
+
+        // Les abonnements, annonces, notifications et réservations liés sont supprimés en cascade.
+        $event->delete();
+
+        return response()->json(['message' => 'Événement supprimé.']);
+    }
+
+    // Règles de validation communes à la création et à la modification.
+    private function rules(array $dateRules = []): array
+    {
+        return [
+            'title' => ['required', 'string', 'max:200'],
+            'description' => ['required', 'string', 'max:5000'],
+            'city' => ['required', 'string', 'max:100'],
+            'category' => ['required', 'string', 'max:100'],
+            'start_date' => ['required', 'date', ...$dateRules],
+            'price' => ['required', 'numeric', 'min:0', 'max:99999999'],
+            'tickets_available' => ['required', 'integer', 'min:0', 'max:1000000'],
+        ];
     }
 
     // Format commun pour un événement.
