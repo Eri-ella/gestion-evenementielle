@@ -43,7 +43,10 @@ class _RegisterPageState extends State<RegisterPage> {
       });
       await _api.saveToken(data['token'] as String);
       if (!mounted) return;
-      Navigator.pushReplacementNamed(context, '/events');
+      Navigator.pushReplacementNamed(
+        context,
+        ApiService.homeRouteFor(ApiService.cachedRole),
+      );
     } on ApiException catch (e) {
       if (!mounted) return;
       _showMessage(

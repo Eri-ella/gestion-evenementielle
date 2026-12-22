@@ -123,3 +123,28 @@ P1 = obligatoire, P2 = si le temps le permet.
 ## 8. Parcours de démo (à faire marcher en priorité)
 
 Connexion participant, liste des événements, abonnement à un événement, réservation d'un billet, notification reçue après une annonce de l'organisateur.
+
+## 9. Espaces organisateur et administrateur (ajout)
+
+Toutes les routes ci-dessous exigent un token. Une réponse 403 `{ "message": "Accès interdit." }` est renvoyée si le rôle ne correspond pas.
+
+### Organisateur (rôle `organizer`)
+
+`GET /organizer/dashboard` : chiffres de mes événements (réservations confirmées uniquement).
+
+```json
+{ "data": {
+  "events_count": 2, "tickets_sold": 12, "revenue": 60000.0, "subscribers_count": 8,
+  "events": [ { "id": 1, "title": "Concert Live", "city": "Cotonou", "start_date": "2026-12-30T18:00:00Z",
+                "tickets_available": 108, "tickets_sold": 12, "revenue": 60000.0, "subscribers_count": 5 } ]
+} }
+```
+
+### Administrateur (rôle `admin`)
+
+- `GET /admin/stats` : `users_count`, `participants_count`, `organizers_count`, `pending_organizers_count`, `events_count`, `reservations_count`, `tickets_sold`, `revenue`.
+- `GET /admin/users?role=organizer` : liste `{ id, name, email, role, is_verified, created_at }`.
+- `POST /admin/users/{id}/verify` : valide un organisateur (`is_verified = true`). 422 si l'utilisateur n'est pas organisateur.
+- `DELETE /admin/users/{id}/verify` : retire la validation. Un organisateur non validé reçoit 403 sur `POST /events`.
+- `GET /admin/events` : tous les événements `{ id, title, city, start_date, price, tickets_available, tickets_sold, organizer_id, organizer_name }`.
+- `DELETE /admin/events/{id}` : supprime n'importe quel événement (modération).

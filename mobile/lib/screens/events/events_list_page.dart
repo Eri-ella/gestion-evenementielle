@@ -32,15 +32,18 @@ class _EventsListPageState extends State<EventsListPage> {
     super.dispose();
   }
 
-  Future<void> _loadEvents() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  // silent = true : tirer pour rafraîchir sans remplacer la liste par un spinner.
+  Future<void> _loadEvents({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
 
     try {
-      final response = await _api.getEvents();
-      final items = response['data'] as List<dynamic>;
+      // Toutes les pages : l'API ne renvoie que 10 événements à la fois.
+      final items = await _api.getAllEvents();
       final events = items
           .map((item) => Event.fromJson(item as Map<String, dynamic>))
           .toList();
@@ -48,6 +51,7 @@ class _EventsListPageState extends State<EventsListPage> {
       setState(() {
         _events = events;
         _loading = false;
+        _error = null;
       });
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -146,7 +150,7 @@ class _EventsListPageState extends State<EventsListPage> {
                   child: filtered.isEmpty
                       ? const Center(child: Text('Aucun événement trouvé.'))
                       : RefreshIndicator(
-                          onRefresh: _loadEvents,
+                          onRefresh: () => _loadEvents(silent: true),
                           child: GridView.builder(
                             padding: const EdgeInsets.all(16),
                             gridDelegate:

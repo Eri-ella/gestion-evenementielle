@@ -3,6 +3,7 @@ import 'package:evenement_app/models/user.dart';
 import 'package:evenement_app/services/api_service.dart';
 import 'package:evenement_app/theme/app_theme.dart';
 import 'package:evenement_app/widgets/app_bottom_nav.dart';
+import 'package:evenement_app/widgets/role_badge.dart';
 import 'package:flutter/material.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -61,11 +62,6 @@ class _ProfilePageState extends State<ProfilePage> {
     Navigator.pushReplacementNamed(context, '/login');
   }
 
-  String _roleLabel(String role) {
-    if (role.isEmpty) return '';
-    return role[0].toUpperCase() + role.substring(1);
-  }
-
   @override
   Widget build(BuildContext context) {
     final user = _user;
@@ -99,24 +95,32 @@ class _ProfilePageState extends State<ProfilePage> {
                   Card(
                     child: Column(
                       children: [
-                        const Padding(
-                          padding: EdgeInsets.all(16),
+                        Padding(
+                          padding: const EdgeInsets.all(16),
                           child: Row(
                             children: [
                               CircleAvatar(
                                 radius: 28,
-                                backgroundColor: Color(0xFFE8EAF4),
-                                foregroundColor: AppTheme.primary,
-                                child: Icon(Icons.person, size: 30),
+                                backgroundColor: AppTheme.roleColor(user!.role)
+                                    .withValues(alpha: 0.12),
+                                foregroundColor: AppTheme.roleColor(user.role),
+                                child: const Icon(Icons.person, size: 30),
                               ),
-                              SizedBox(width: 14),
+                              const SizedBox(width: 14),
                               Expanded(
-                                child: Text(
-                                  'Informations personnelles',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 16,
-                                  ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      user.name,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 17,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    RoleBadge(role: user.role),
+                                  ],
                                 ),
                               ),
                             ],
@@ -124,30 +128,21 @@ class _ProfilePageState extends State<ProfilePage> {
                         ),
                         const Divider(height: 1),
                         ListTile(
-                          leading: const Icon(Icons.badge_outlined),
-                          title: const Text('Nom'),
-                          subtitle: Text(user!.name),
-                        ),
-                        ListTile(
                           leading: const Icon(Icons.email_outlined),
                           title: const Text('Email'),
                           subtitle: Text(user.email),
                         ),
-                        ListTile(
-                          leading: const Icon(Icons.workspace_premium_outlined),
-                          title: const Text('Rôle'),
-                          subtitle: Text(_roleLabel(user.role)),
-                        ),
-                        ListTile(
-                          leading: const Icon(
-                            Icons.verified_user_outlined,
-                            color: AppTheme.success,
+                        if (user.role == 'organizer')
+                          ListTile(
+                            leading: const Icon(
+                              Icons.verified_user_outlined,
+                              color: AppTheme.success,
+                            ),
+                            title: const Text('Compte organisateur'),
+                            subtitle: Text(
+                              user.isVerified ? 'Vérifié' : 'Non vérifié',
+                            ),
                           ),
-                          title: const Text('Compte organisateur'),
-                          subtitle: Text(
-                            user.isVerified ? 'Vérifié' : 'Non vérifié',
-                          ),
-                        ),
                       ],
                     ),
                   ),

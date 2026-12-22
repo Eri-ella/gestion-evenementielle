@@ -35,7 +35,10 @@ class _LoginPageState extends State<LoginPage> {
       final data = await _api.login(_email.text.trim(), _password.text);
       await _api.saveToken(data['token'] as String);
       if (!mounted) return;
-      Navigator.pushReplacementNamed(context, '/events');
+      Navigator.pushReplacementNamed(
+        context,
+        ApiService.homeRouteFor(ApiService.cachedRole),
+      );
     } on ApiException catch (e) {
       if (!mounted) return;
       _showMessage(e.errors['email'] ?? e.errors['password'] ?? e.message);

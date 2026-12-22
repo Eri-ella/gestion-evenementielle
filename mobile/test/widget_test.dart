@@ -1,5 +1,8 @@
 // Tests des écrans B : connexion, détail, annonces, notifications et profil.
+import 'package:evenement_app/config.dart';
 import 'package:evenement_app/main.dart';
+import 'package:evenement_app/models/event.dart';
+import 'package:evenement_app/models/reservation.dart';
 import 'package:evenement_app/screens/auth/login_page.dart';
 import 'package:evenement_app/screens/events/announcements_page.dart';
 import 'package:evenement_app/screens/events/event_detail_page.dart';
@@ -14,14 +17,52 @@ void main() {
   setUp(() {
     TestWidgetsFlutterBinding.ensureInitialized();
     SharedPreferences.setMockInitialValues({});
+    setUseMock(true);
     ApiService.resetMockState();
   });
 
-  testWidgets('Affiche la page de connexion', (WidgetTester tester) async {
+  testWidgets('Sans session : affiche la page de connexion', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
 
     expect(find.text('Connexion'), findsOneWidget);
     expect(find.text('Se connecter'), findsOneWidget);
+  });
+
+  testWidgets('Avec session : ouvre directement les événements', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'auth_token': 'mock-token'});
+
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Se connecter'), findsNothing);
+    expect(find.text('Concert Live'), findsOneWidget);
+  });
+
+  test('Les nombres envoyés en texte par Laravel sont acceptés', () {
+    final reservation = Reservation.fromJson({
+      'id': 1,
+      'event_id': 1,
+      'event_title': 'Concert Live',
+      'quantity': '2',
+      'total_price': '10000.00',
+      'status': 'confirmed',
+    });
+    expect(reservation.quantity, 2);
+    expect(reservation.totalPrice, 10000.0);
+
+    final event = Event.fromJson({
+      'id': 1,
+      'title': 'Concert Live',
+      'price': '5000.00',
+      'tickets_available': '120',
+    });
+    expect(event.price, 5000.0);
+    expect(event.ticketsAvailable, 120);
   });
 
   testWidgets('Détail : abonnement puis désabonnement', (

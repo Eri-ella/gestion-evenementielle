@@ -12,6 +12,12 @@ class EventController extends Controller
     // Liste des événements avec filtres et pagination.
     public function index(Request $request)
     {
+        // Filtres invalides (ex. ?date=abc) : 422 au format du contrat.
+        $request->validate([
+            'date' => ['nullable', 'date'],
+            'page' => ['nullable', 'integer', 'min:1'],
+        ]);
+
         $query = Event::query();
 
         // Filtre par ville.
@@ -80,22 +86,78 @@ class EventController extends Controller
         ]);
     }
 
-    // TODO (membre A) - création d'un événement (organizer vérifié).
+    // Création d'un événement (organisateur vérifié).
     public function store(Request $request)
     {
-        return response()->json(['message' => 'Not implemented'], 501);
+        $user = $request->user();
+
+        if (! $user->is_verified) {
+            return response()->json(['message' => 'Compte organisateur non vérifié.'], 403);
+        }
+
+        $event = Event::create($this->validatedData($request) + [
+            'organizer_id' => $user->id,
+        ]);
+
+        return response()->json([
+            'data' => $this->eventData($event, false),
+        ], 201);
     }
 
-    // TODO (membre A) - mise à jour d'un événement (propriétaire).
+    // Mise à jour d'un événement (propriétaire uniquement).
     public function update(Request $request, $id)
     {
-        return response()->json(['message' => 'Not implemented'], 501);
+        $event = Event::find($id);
+
+        if (! $event) {
+            return response()->json(['message' => 'Événement introuvable.'], 404);
+        }
+
+        if ((int) $event->organizer_id !== (int) $request->user()->id) {
+            return response()->json(['message' => 'Accès interdit.'], 403);
+        }
+
+        $event->update($this->validatedData($request));
+
+        $isSubscribed = Subscription::where('user_id', $request->user()->id)
+            ->where('event_id', $event->id)
+            ->exists();
+
+        return response()->json([
+            'data' => $this->eventData($event, $isSubscribed),
+        ]);
     }
 
-    // TODO (membre A) - suppression d'un événement (propriétaire).
-    public function destroy($id)
+    // Suppression d'un événement (propriétaire uniquement).
+    public function destroy(Request $request, $id)
     {
-        return response()->json(['message' => 'Not implemented'], 501);
+        $event = Event::find($id);
+
+        if (! $event) {
+            return response()->json(['message' => 'Événement introuvable.'], 404);
+        }
+
+        if ((int) $event->organizer_id !== (int) $request->user()->id) {
+            return response()->json(['message' => 'Accès interdit.'], 403);
+        }
+
+        $event->delete();
+
+        return response()->json(['message' => 'Événement supprimé.']);
+    }
+
+    // Champs du contrat pour créer ou modifier un événement.
+    private function validatedData(Request $request): array
+    {
+        return $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['required', 'string'],
+            'city' => ['required', 'string', 'max:255'],
+            'category' => ['required', 'string', 'max:255'],
+            'start_date' => ['required', 'date'],
+            'price' => ['required', 'numeric', 'min:0'],
+            'tickets_available' => ['required', 'integer', 'min:0'],
+        ]);
     }
 
     // Format commun pour un événement.
@@ -107,7 +169,8 @@ class EventController extends Controller
             'description' => $event->description,
             'city' => $event->city,
             'category' => $event->category,
-            'start_date' => $event->start_date ? $event->start_date->toIso8601String() : null,
+            // Format du contrat : 2026-12-30T18:00:00Z (toujours en UTC).
+            'start_date' => $event->start_date ? $event->start_date->toIso8601ZuluString() : null,
             'price' => (float) $event->price,
             'tickets_available' => (int) $event->tickets_available,
             'organizer_id' => $event->organizer_id,

@@ -25,11 +25,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
     _loadNotifications();
   }
 
-  Future<void> _loadNotifications() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  // silent = true : on rafraîchit sans remplacer la liste par un spinner.
+  Future<void> _loadNotifications({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
 
     try {
       final items = await _api.getNotifications();
@@ -42,6 +45,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
       setState(() {
         _notifications = notifications;
         _loading = false;
+        _error = null;
       });
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -63,7 +67,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
     try {
       await _api.markNotificationRead(notification.id);
-      await _loadNotifications();
+      await _loadNotifications(silent: true);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Notification marquée comme lue.')),
@@ -72,6 +76,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Action impossible pour le moment.')),
+      );
     } finally {
       if (mounted) setState(() => _busyId = null);
     }
@@ -113,7 +122,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
           : _notifications.isEmpty
           ? const Center(child: Text('Aucune notification.'))
           : RefreshIndicator(
-              onRefresh: _loadNotifications,
+              onRefresh: () => _loadNotifications(silent: true),
               child: ListView.separated(
                 padding: const EdgeInsets.all(8),
                 itemCount: _notifications.length,

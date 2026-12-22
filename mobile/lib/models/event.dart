@@ -1,4 +1,6 @@
 // Modèle événement. Dates en ISO 8601, prix et stock venant de l'API.
+import 'package:evenement_app/models/parse.dart';
+
 class Event {
   final int id;
   final String title;
@@ -32,8 +34,8 @@ class Event {
       city: json['city'] ?? '',
       category: json['category'] ?? '',
       startDate: json['start_date'] ?? '',
-      price: (json['price'] as num?)?.toDouble() ?? 0,
-      ticketsAvailable: json['tickets_available'] ?? 0,
+      price: parseDouble(json['price']),
+      ticketsAvailable: parseInt(json['tickets_available']),
       organizerId: json['organizer_id'] == null
           ? null
           : (json['organizer_id'] is int

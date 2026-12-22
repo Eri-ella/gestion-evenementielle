@@ -27,33 +27,55 @@ class _EventDetailPageState extends State<EventDetailPage> {
     _loadEvent();
   }
 
-  Future<void> _loadEvent() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  void _showMessage(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  // silent = true : on rafraîchit sans remplacer la page par un spinner.
+  Future<void> _loadEvent({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
 
     try {
       final response = await _api.getEvent(widget.eventId);
       final event = Event.fromJson(response['data'] as Map<String, dynamic>);
-      final rawAnnouncements = await _api.getAnnouncements(widget.eventId);
-      final announcements = rawAnnouncements
-          .map((item) => Announcement.fromJson(item as Map<String, dynamic>))
-          .toList();
+
+      // Les annonces sont secondaires : si elles échouent, le détail reste affiché.
+      var announcements = _announcements;
+      try {
+        final rawAnnouncements = await _api.getAnnouncements(widget.eventId);
+        announcements = rawAnnouncements
+            .map((item) => Announcement.fromJson(item as Map<String, dynamic>))
+            .toList();
+      } catch (_) {}
+
       if (!mounted) return;
       setState(() {
         _event = event;
         _announcements = announcements;
         _loading = false;
+        _error = null;
       });
     } on ApiException catch (e) {
       if (!mounted) return;
+      if (silent) {
+        _showMessage(e.message);
+        return;
+      }
       setState(() {
         _error = e.message;
         _loading = false;
       });
     } catch (_) {
       if (!mounted) return;
+      if (silent) {
+        _showMessage('Détail indisponible.');
+        return;
+      }
       setState(() {
         _error = 'Détail indisponible.';
         _loading = false;
@@ -74,19 +96,17 @@ class _EventDetailPageState extends State<EventDetailPage> {
       } else {
         await _api.subscribe(event.id);
       }
-      await _loadEvent();
+      await _loadEvent(silent: true);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            wasSubscribed ? 'Abonnement annulé.' : 'Abonnement confirmé.',
-          ),
-        ),
+      _showMessage(
+        wasSubscribed ? 'Abonnement annulé.' : 'Abonnement confirmé.',
       );
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+      _showMessage(e.message);
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage('Action impossible pour le moment.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }

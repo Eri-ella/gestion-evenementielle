@@ -6,6 +6,33 @@ class AppTheme {
   static const success = Color(0xFF1F8F7A);
   static const background = Color(0xFFF5F6F8);
 
+  // Une couleur par espace : on reconnaît d'un coup d'oeil où l'on est.
+  static const organizerColor = Color(0xFF0F766E);
+  static const adminColor = Color(0xFF6D28D9);
+  static const border = Color(0xFFE6E8EE);
+
+  static Color roleColor(String role) {
+    switch (role) {
+      case 'organizer':
+        return organizerColor;
+      case 'admin':
+        return adminColor;
+      default:
+        return primary;
+    }
+  }
+
+  static String roleLabel(String role) {
+    switch (role) {
+      case 'organizer':
+        return 'Organisateur';
+      case 'admin':
+        return 'Administrateur';
+      default:
+        return 'Participant';
+    }
+  }
+
   static ThemeData get light {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: primary,
@@ -28,10 +55,12 @@ class AppTheme {
       ),
       cardTheme: CardThemeData(
         color: Colors.white,
-        elevation: 1,
-        shadowColor: primary.withValues(alpha: 0.12),
+        elevation: 0,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: border),
+        ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,

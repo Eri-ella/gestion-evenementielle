@@ -3,19 +3,96 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Announcement;
+use App\Models\Event;
+use App\Models\UserNotification;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class AnnouncementController extends Controller
 {
-    // TODO (membre A) - liste des annonces d'un événement.
+    // Liste des annonces d'un événement (les plus récentes d'abord).
     public function index($id)
     {
-        return response()->json(['message' => 'Not implemented'], 501);
+        $event = Event::find($id);
+
+        if (! $event) {
+            return response()->json(['message' => 'Événement introuvable.'], 404);
+        }
+
+        $announcements = $event->announcements()
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn($announcement) => $this->announcementData($announcement))
+            ->values();
+
+        return response()->json(['data' => $announcements]);
     }
 
-    // TODO (membre A) - créer une annonce (propriétaire) + notifier abonnés.
+    // Créer une annonce (propriétaire de l'événement) et notifier chaque abonné.
     public function store(Request $request, $id)
     {
-        return response()->json(['message' => 'Not implemented'], 501);
+        $event = Event::find($id);
+
+        if (! $event) {
+            return response()->json(['message' => 'Événement introuvable.'], 404);
+        }
+
+        if ((int) $event->organizer_id !== (int) $request->user()->id) {
+            return response()->json(['message' => 'Accès interdit.'], 403);
+        }
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'message' => ['required', 'string'],
+        ]);
+
+        $announcement = DB::transaction(function () use ($event, $validated) {
+            $announcement = Announcement::create([
+                'event_id' => $event->id,
+                'title' => $validated['title'],
+                'message' => $validated['message'],
+            ]);
+
+            // Une notification par abonné (la colonne message est limitée à 255 caractères).
+            $text = Str::limit('Nouvelle annonce « ' . $event->title . ' » : ' . $validated['title'], 250);
+            $now = now();
+
+            $rows = $event->subscriptions()
+                ->pluck('user_id')
+                ->map(fn($userId) => [
+                    'user_id' => $userId,
+                    'event_id' => $event->id,
+                    'message' => $text,
+                    'is_read' => false,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ])
+                ->all();
+
+            if ($rows) {
+                UserNotification::insert($rows);
+            }
+
+            return $announcement;
+        });
+
+        return response()->json([
+            'data' => $this->announcementData($announcement),
+        ], 201);
+    }
+
+    // Format commun pour une annonce.
+    private function announcementData(Announcement $announcement): array
+    {
+        return [
+            'id' => $announcement->id,
+            'event_id' => $announcement->event_id,
+            'title' => $announcement->title,
+            'message' => $announcement->message,
+            'created_at' => $announcement->created_at?->toIso8601ZuluString(),
+        ];
     }
 }

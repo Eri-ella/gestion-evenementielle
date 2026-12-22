@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AnnouncementController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\OrganizerController;
 use App\Http\Controllers\Api\ReservationController;
 use App\Http\Controllers\Api\SubscriptionController;
 use Illuminate\Support\Facades\Route;
@@ -36,6 +38,17 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/events/{id}', [EventController::class, 'update']);
         Route::delete('/events/{id}', [EventController::class, 'destroy']);
         Route::post('/events/{id}/announcements', [AnnouncementController::class, 'store']);
+        Route::get('/organizer/dashboard', [OrganizerController::class, 'dashboard']);
+    });
+
+    // Routes réservées aux administrateurs.
+    Route::middleware('role:admin')->prefix('admin')->group(function () {
+        Route::get('/stats', [AdminController::class, 'stats']);
+        Route::get('/users', [AdminController::class, 'users']);
+        Route::post('/users/{id}/verify', [AdminController::class, 'verify']);
+        Route::delete('/users/{id}/verify', [AdminController::class, 'unverify']);
+        Route::get('/events', [AdminController::class, 'events']);
+        Route::delete('/events/{id}', [AdminController::class, 'destroyEvent']);
     });
 
     // Routes réservées aux participants.

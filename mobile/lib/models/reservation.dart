@@ -1,4 +1,6 @@
 // Modèle réservation : quantité, prix total et statut confirmé.
+import 'package:evenement_app/models/parse.dart';
+
 class Reservation {
   final int id;
   final int eventId;
@@ -25,8 +27,8 @@ class Reservation {
           ? json['event_id']
           : int.parse(json['event_id'].toString()),
       eventTitle: json['event_title'] ?? '',
-      quantity: json['quantity'] ?? 0,
-      totalPrice: (json['total_price'] as num?)?.toDouble() ?? 0,
+      quantity: parseInt(json['quantity']),
+      totalPrice: parseDouble(json['total_price']),
       status: json['status'] ?? 'confirmed',
       createdAt: json['created_at'],
     );
