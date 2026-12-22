@@ -10,9 +10,9 @@ Légende : ✅ fait · 🟡 en cours · ⬜ à faire. Chacun met à jour ses lig
 | Auth (register, login, logout, me) | P1 | ✅ |
 | Middleware des rôles | P1 | ✅ |
 | Événements : liste + filtres + détail | P1 | ✅ |
-| Abonnement / désabonnement | P1 | ⬜ (stub 501) |
-| Annonces + notifications aux abonnés | P1 | ⬜ (stub 501) |
-| Liste des notifications + marquer lue | P1 | ⬜ (stub 501) |
+| Abonnement / désabonnement | P1 | ✅ |
+| Annonces + notifications aux abonnés | P1 | ✅ |
+| Liste des notifications + marquer lue | P1 | ✅ |
 | Événements : créer / modifier / supprimer | P2 | ⬜ (stub 501) |
 
 ## Mobile écrans (B, Aryx)
