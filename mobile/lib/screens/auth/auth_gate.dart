@@ -1,5 +1,6 @@
 // Écran de démarrage : si un token valide existe, on ouvre les événements, sinon la connexion.
 import 'package:evenement_app/services/api_service.dart';
+import 'package:evenement_app/widgets/auth_layout.dart';
 import 'package:flutter/material.dart';
 
 class AuthGate extends StatefulWidget {
@@ -36,6 +37,11 @@ class _AuthGateState extends State<AuthGate> {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    return const Scaffold(
+      body: DecoratedBox(
+        decoration: BoxDecoration(gradient: authGradient),
+        child: Center(child: CircularProgressIndicator(color: Colors.white)),
+      ),
+    );
   }
 }

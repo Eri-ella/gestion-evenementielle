@@ -3,7 +3,11 @@
 // Renvoie true à l'écran précédent quand l'enregistrement a réussi.
 import 'package:evenement_app/models/event.dart';
 import 'package:evenement_app/services/api_service.dart';
+import 'package:evenement_app/theme/app_theme.dart';
+import 'package:evenement_app/widgets/ticket_widgets.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 class CreateEventPage extends StatefulWidget {
   const CreateEventPage({super.key});
@@ -28,6 +32,28 @@ class _CreateEventPageState extends State<CreateEventPage> {
   DateTime? _date;
   TimeOfDay? _time;
   String? _dateError;
+  Uint8List? _image;
+  String _imageName = 'affiche.jpg';
+
+  Future<void> _pickImage() async {
+    // Image réduite pour rester sous la limite de 4 Mo du serveur.
+    final file = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1600,
+      imageQuality: 85,
+    );
+    if (file == null) return;
+    final bytes = await file.readAsBytes();
+    if (!mounted) return;
+    if (bytes.length > 4 * 1024 * 1024) {
+      _showMessage('Image trop lourde (4 Mo maximum).');
+      return;
+    }
+    setState(() {
+      _image = bytes;
+      _imageName = file.name;
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -122,9 +148,9 @@ class _CreateEventPageState extends State<CreateEventPage> {
     try {
       final editing = _editing;
       if (editing == null) {
-        await _api.createEvent(data);
+        await _api.createEvent(data, _image, _imageName);
       } else {
-        await _api.updateEvent(editing.id, data);
+        await _api.updateEvent(editing.id, data, _image, _imageName);
       }
       if (!mounted) return;
       Navigator.pop(context, true);
@@ -149,141 +175,180 @@ class _CreateEventPageState extends State<CreateEventPage> {
     final editing = _editing != null;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(editing ? 'Modifier l’événement' : 'Créer un événement'),
+      appBar: colorAppBar(
+        editing ? 'Modifier l’événement' : 'Créer un événement',
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextFormField(
-                  controller: _title,
-                  decoration: const InputDecoration(
-                    labelText: 'Titre',
-                    prefixIcon: Icon(Icons.title),
+      // Couleurs communes aux champs et aux boutons de ce formulaire.
+      body: Theme(
+        data: Theme.of(context).copyWith(
+          inputDecorationTheme: Theme.of(context).inputDecorationTheme.copyWith(
+            filled: true,
+            fillColor: AppTheme.organizerColor.withValues(alpha: 0.06),
+            prefixIconColor: AppTheme.organizerColor,
+          ),
+          outlinedButtonTheme: OutlinedButtonThemeData(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppTheme.organizerColor,
+              side: const BorderSide(color: AppTheme.organizerColor),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+            ),
+          ),
+        ),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_image != null)
+                    Image.memory(_image!, height: 180, fit: BoxFit.contain)
+                  else if (_editing?.imageUrl != null)
+                    Image.network(
+                      _editing!.imageUrl!,
+                      height: 180,
+                      webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+                    ),
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : _pickImage,
+                    icon: const Icon(Icons.add_photo_alternate_outlined),
+                    label: const Text(
+                      'Ajouter une affiche, une photo ou un logo',
+                    ),
                   ),
-                  validator: (value) => _required(value, 'Titre requis.'),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _description,
-                  maxLines: 4,
-                  decoration: const InputDecoration(
-                    labelText: 'Description',
-                    alignLabelWithHint: true,
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _title,
+                    decoration: const InputDecoration(
+                      labelText: 'Titre',
+                      prefixIcon: Icon(Icons.title),
+                    ),
+                    validator: (value) => _required(value, 'Titre requis.'),
                   ),
-                  validator: (value) =>
-                      _required(value, 'Description requise.'),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _city,
-                  decoration: const InputDecoration(
-                    labelText: 'Ville',
-                    prefixIcon: Icon(Icons.location_on_outlined),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _description,
+                    maxLines: 4,
+                    decoration: const InputDecoration(
+                      labelText: 'Description',
+                      alignLabelWithHint: true,
+                    ),
+                    validator: (value) =>
+                        _required(value, 'Description requise.'),
                   ),
-                  validator: (value) => _required(value, 'Ville requise.'),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _category,
-                  decoration: const InputDecoration(
-                    labelText: 'Catégorie (Musique, Tech, Cuisine...)',
-                    prefixIcon: Icon(Icons.category_outlined),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _city,
+                    decoration: const InputDecoration(
+                      labelText: 'Ville',
+                      prefixIcon: Icon(Icons.location_on_outlined),
+                    ),
+                    validator: (value) => _required(value, 'Ville requise.'),
                   ),
-                  validator: (value) => _required(value, 'Catégorie requise.'),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _busy ? null : _pickDate,
-                        icon: const Icon(Icons.calendar_today_outlined),
-                        label: Text(
-                          _date == null
-                              ? 'Date'
-                              : '${_two(_date!.day)}/${_two(_date!.month)}/${_date!.year}',
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _category,
+                    decoration: const InputDecoration(
+                      labelText: 'Catégorie (Musique, Tech, Cuisine...)',
+                      prefixIcon: Icon(Icons.category_outlined),
+                    ),
+                    validator: (value) =>
+                        _required(value, 'Catégorie requise.'),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _busy ? null : _pickDate,
+                          icon: const Icon(Icons.calendar_today_outlined),
+                          label: Text(
+                            _date == null
+                                ? 'Date'
+                                : '${_two(_date!.day)}/${_two(_date!.month)}/${_date!.year}',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _busy ? null : _pickTime,
+                          icon: const Icon(Icons.schedule),
+                          label: Text(
+                            _time == null
+                                ? 'Heure'
+                                : '${_two(_time!.hour)}:${_two(_time!.minute)}',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_dateError != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6, left: 12),
+                      child: Text(
+                        _dateError!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                          fontSize: 12,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _busy ? null : _pickTime,
-                        icon: const Icon(Icons.schedule),
-                        label: Text(
-                          _time == null
-                              ? 'Heure'
-                              : '${_two(_time!.hour)}:${_two(_time!.minute)}',
-                        ),
-                      ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _price,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
                     ),
-                  ],
-                ),
-                if (_dateError != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6, left: 12),
-                    child: Text(
-                      _dateError!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                        fontSize: 12,
-                      ),
+                    decoration: const InputDecoration(
+                      labelText: 'Prix en FCFA (0 = gratuit)',
+                      prefixIcon: Icon(Icons.payments_outlined),
                     ),
+                    validator: (value) {
+                      final text = value?.trim().replaceAll(',', '.') ?? '';
+                      if (text.isEmpty) return 'Prix requis.';
+                      final price = double.tryParse(text);
+                      if (price == null || price < 0) return 'Prix invalide.';
+                      return null;
+                    },
                   ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _price,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _tickets,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Nombre de places',
+                      prefixIcon: Icon(Icons.event_seat_outlined),
+                    ),
+                    validator: (value) {
+                      final text = value?.trim() ?? '';
+                      if (text.isEmpty) return 'Nombre de places requis.';
+                      final tickets = int.tryParse(text);
+                      if (tickets == null || tickets < 0) {
+                        return 'Nombre de places invalide.';
+                      }
+                      return null;
+                    },
                   ),
-                  decoration: const InputDecoration(
-                    labelText: 'Prix en FCFA (0 = gratuit)',
-                    prefixIcon: Icon(Icons.payments_outlined),
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppTheme.organizerColor,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                    ),
+                    onPressed: _busy ? null : _submit,
+                    child: _busy
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Enregistrer'),
                   ),
-                  validator: (value) {
-                    final text = value?.trim().replaceAll(',', '.') ?? '';
-                    if (text.isEmpty) return 'Prix requis.';
-                    final price = double.tryParse(text);
-                    if (price == null || price < 0) return 'Prix invalide.';
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _tickets,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Nombre de places',
-                    prefixIcon: Icon(Icons.event_seat_outlined),
-                  ),
-                  validator: (value) {
-                    final text = value?.trim() ?? '';
-                    if (text.isEmpty) return 'Nombre de places requis.';
-                    final tickets = int.tryParse(text);
-                    if (tickets == null || tickets < 0) {
-                      return 'Nombre de places invalide.';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: _busy ? null : _submit,
-                  child: _busy
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Enregistrer'),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

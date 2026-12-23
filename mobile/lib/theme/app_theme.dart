@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  static const primary = Color(0xFF1E2A5E);
+  static const primary = Color(0xFF1B2A6B);
   static const accent = Color(0xFFF26A4F);
   static const success = Color(0xFF1F8F7A);
-  static const background = Color(0xFFF5F6F8);
+  static const background = Color(0xFFF2F3F9);
 
   // Une couleur par espace : on reconnaît d'un coup d'oeil où l'on est.
   static const organizerColor = Color(0xFF0F766E);
   static const adminColor = Color(0xFF6D28D9);
-  static const border = Color(0xFFE6E8EE);
+  static const border = Color(0xFFDFE2EE);
+  static const mango = Color(0xFFF7B32B);
 
   static Color roleColor(String role) {
     switch (role) {
@@ -47,9 +48,14 @@ class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: background,
       appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.white,
+        backgroundColor: background,
         foregroundColor: primary,
-        centerTitle: true,
+        centerTitle: false,
+        titleTextStyle: TextStyle(
+          color: primary,
+          fontSize: 22,
+          fontWeight: FontWeight.w800,
+        ),
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
@@ -58,7 +64,7 @@ class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           side: const BorderSide(color: border),
         ),
       ),
@@ -97,7 +103,7 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: Colors.white,
-        indicatorColor: primary.withValues(alpha: 0.12),
+        indicatorColor: mango.withValues(alpha: 0.35),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           return TextStyle(
             color: states.contains(WidgetState.selected)

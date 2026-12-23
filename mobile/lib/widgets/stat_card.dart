@@ -18,7 +18,16 @@ class StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      child: Padding(
+      clipBehavior: Clip.antiAlias,
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            // Mélange avec du noir : le texte blanc reste lisible.
+            colors: [color, Color.lerp(color, Colors.black, 0.25)!],
+          ),
+        ),
         padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -27,10 +36,10 @@ class StatCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
+                color: Colors.white.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, color: color, size: 22),
+              child: Icon(icon, color: Colors.white, size: 22),
             ),
             FittedBox(
               fit: BoxFit.scaleDown,
@@ -40,13 +49,13 @@ class StatCard extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF101828),
+                  color: Colors.white,
                 ),
               ),
             ),
             Text(
               label,
-              style: const TextStyle(fontSize: 13, color: Color(0xFF667085)),
+              style: const TextStyle(fontSize: 13, color: Colors.white),
             ),
           ],
         ),

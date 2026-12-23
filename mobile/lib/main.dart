@@ -5,6 +5,7 @@ import 'package:evenement_app/screens/admin/admin_users_page.dart';
 import 'package:evenement_app/screens/auth/auth_gate.dart';
 import 'package:evenement_app/screens/auth/login_page.dart';
 import 'package:evenement_app/screens/auth/register_page.dart';
+import 'package:evenement_app/screens/events/announcements_feed_page.dart';
 import 'package:evenement_app/screens/events/announcements_page.dart';
 import 'package:evenement_app/screens/events/event_detail_page.dart';
 import 'package:evenement_app/screens/events/events_list_page.dart';
@@ -45,6 +46,7 @@ class MyApp extends StatelessWidget {
         '/login': (context) => const LoginPage(),
         '/register': (context) => const RegisterPage(),
         '/events': (context) => const EventsListPage(),
+        '/announcements-feed': (context) => const AnnouncementsFeedPage(),
         '/notifications': (context) => const NotificationsPage(),
         '/tickets': (context) => const TicketsPage(),
         '/reserve': (context) => const ReservePage(),

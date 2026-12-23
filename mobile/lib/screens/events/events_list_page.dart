@@ -154,8 +154,8 @@ class _EventsListPageState extends State<EventsListPage> {
                           child: GridView.builder(
                             padding: const EdgeInsets.all(16),
                             gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 2,
+                                const SliverGridDelegateWithMaxCrossAxisExtent(
+                                  maxCrossAxisExtent: 240,
                                   crossAxisSpacing: 12,
                                   mainAxisSpacing: 12,
                                   childAspectRatio: 0.72,

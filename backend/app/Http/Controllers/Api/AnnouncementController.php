@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\UserNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class AnnouncementController extends Controller
@@ -88,6 +89,73 @@ class AnnouncementController extends Controller
         return response()->json([
             'data' => $this->announcementData($announcement),
         ], 201);
+    }
+
+    // Modifier une annonce (propriétaire de l'événement). Les abonnés ne sont pas re-notifiés.
+    public function update(Request $request, $id)
+    {
+        $announcement = Announcement::find($id);
+
+        if (! $announcement) {
+            return response()->json(['message' => 'Annonce introuvable.'], 404);
+        }
+
+        if (! $this->ownsAnnouncement($request, $announcement)) {
+            return response()->json(['message' => 'Accès interdit.'], 403);
+        }
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'message' => ['required', 'string'],
+            'image' => ['nullable', 'image', 'max:4096'],
+        ]);
+
+        $oldImage = null;
+        $announcement->title = $validated['title'];
+        $announcement->message = $validated['message'];
+
+        if ($request->hasFile('image')) {
+            $oldImage = $announcement->image_path;
+            $announcement->image_path = $request->file('image')->store('announcements', 'public');
+        }
+
+        $announcement->save();
+
+        if ($oldImage) {
+            Storage::disk('public')->delete($oldImage);
+        }
+
+        return response()->json(['data' => $this->announcementData($announcement)]);
+    }
+
+    // Supprimer une annonce et son affiche (propriétaire de l'événement).
+    public function destroy(Request $request, $id)
+    {
+        $announcement = Announcement::find($id);
+
+        if (! $announcement) {
+            return response()->json(['message' => 'Annonce introuvable.'], 404);
+        }
+
+        if (! $this->ownsAnnouncement($request, $announcement)) {
+            return response()->json(['message' => 'Accès interdit.'], 403);
+        }
+
+        $image = $announcement->image_path;
+        $announcement->delete();
+
+        if ($image) {
+            Storage::disk('public')->delete($image);
+        }
+
+        return response()->json(['message' => 'Annonce supprimée.']);
+    }
+
+    private function ownsAnnouncement(Request $request, Announcement $announcement): bool
+    {
+        $event = Event::find($announcement->event_id);
+
+        return $event && (int) $event->organizer_id === (int) $request->user()->id;
     }
 
     // Format commun pour une annonce.

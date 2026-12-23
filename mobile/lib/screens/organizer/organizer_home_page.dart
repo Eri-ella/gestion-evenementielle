@@ -7,6 +7,7 @@ import 'package:evenement_app/utils/format.dart';
 import 'package:evenement_app/widgets/app_bottom_nav.dart';
 import 'package:evenement_app/widgets/role_badge.dart';
 import 'package:evenement_app/widgets/stat_card.dart';
+import 'package:evenement_app/widgets/ticket_widgets.dart';
 import 'package:flutter/material.dart';
 
 class OrganizerHomePage extends StatefulWidget {
@@ -72,7 +73,7 @@ class _OrganizerHomePageState extends State<OrganizerHomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Tableau de bord')),
+      appBar: colorAppBar('Tableau de bord'),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -117,38 +118,55 @@ class _OrganizerHomePageState extends State<OrganizerHomePage> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
         children: [
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 26,
-                backgroundColor: color.withValues(alpha: 0.12),
-                foregroundColor: color,
-                child: Text(
-                  user.name.isEmpty ? '?' : user.name[0].toUpperCase(),
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              gradient: LinearGradient(
+                colors: [color, Color.lerp(color, Colors.black, 0.35)!],
+              ),
+            ),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 26,
+                  backgroundColor: Colors.white,
+                  foregroundColor: color,
+                  child: Text(
+                    user.name.isEmpty ? '?' : user.name[0].toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Bonjour, ${user.name}',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Bonjour, ${user.name}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    RoleBadge(role: user.role),
-                  ],
+                      const SizedBox(height: 4),
+                      // Fond blanc pour que le badge reste lisible.
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: RoleBadge(role: user.role),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           if (!user.isVerified) ...[
             const SizedBox(height: 16),
@@ -209,7 +227,9 @@ class _OrganizerHomePageState extends State<OrganizerHomePage> {
             const Card(
               child: Padding(
                 padding: EdgeInsets.all(16),
-                child: Text('Aucun événement pour le moment. Créez le premier !'),
+                child: Text(
+                  'Aucun événement pour le moment. Créez le premier !',
+                ),
               ),
             )
           else
@@ -229,15 +249,25 @@ class _OrganizerHomePageState extends State<OrganizerHomePage> {
     final total = sold + available;
     final progress = total == 0 ? 0.0 : sold / total;
 
+    final color = ticketColor(parseInt(event['id']));
+
     return Card(
-      child: Padding(
+      clipBehavior: Clip.antiAlias,
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(left: BorderSide(color: color, width: 6)),
+        ),
         padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               '${event['title']}',
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+              style: TextStyle(
+                color: color,
+                fontWeight: FontWeight.w800,
+                fontSize: 15,
+              ),
             ),
             const SizedBox(height: 2),
             Text(
@@ -250,10 +280,8 @@ class _OrganizerHomePageState extends State<OrganizerHomePage> {
               child: LinearProgressIndicator(
                 value: progress,
                 minHeight: 8,
-                color: AppTheme.organizerColor,
-                backgroundColor: AppTheme.organizerColor.withValues(
-                  alpha: 0.12,
-                ),
+                color: color,
+                backgroundColor: color.withValues(alpha: 0.15),
               ),
             ),
             const SizedBox(height: 8),

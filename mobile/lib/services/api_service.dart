@@ -164,6 +164,27 @@ class ApiService {
     return _response(response);
   }
 
+  // Envoi d'un formulaire avec une image (fonctionne aussi sur le web).
+  Future<dynamic> _multipart(
+    String path,
+    Map<String, dynamic> fields,
+    List<int> image,
+    String imageName,
+  ) async {
+    final headers = await _headers();
+    headers.remove('Content-Type');
+    final request = http.MultipartRequest('POST', Uri.parse('$baseUrl$path'))
+      ..headers.addAll(headers)
+      ..fields.addAll(fields.map((k, v) => MapEntry(k, v.toString())))
+      ..files.add(
+        http.MultipartFile.fromBytes('image', image, filename: imageName),
+      );
+    final response = await _send(
+      () async => http.Response.fromStream(await request.send()),
+    );
+    return _response(response);
+  }
+
   Future<dynamic> _put(String path, Map<String, dynamic> body) async {
     final uri = Uri.parse('$baseUrl$path');
     final headers = await _headers();
@@ -262,7 +283,9 @@ class ApiService {
       final response = await getEvents(page: page);
       all.addAll(response['data'] as List<dynamic>);
       final meta = response['meta'];
-      final lastPage = meta is Map ? (meta['last_page'] as num?)?.toInt() ?? 1 : 1;
+      final lastPage = meta is Map
+          ? (meta['last_page'] as num?)?.toInt() ?? 1
+          : 1;
       if (page >= lastPage || page >= maxPages) break;
       page++;
     }
@@ -280,17 +303,36 @@ class ApiService {
   }
 
   // POST /events : création par organisateur vérifié.
-  Future<Map<String, dynamic>> createEvent(Map<String, dynamic> data) async {
+  Future<Map<String, dynamic>> createEvent(
+    Map<String, dynamic> data, [
+    List<int>? image,
+    String imageName = 'affiche.jpg',
+  ]) async {
     if (useMock) return {'data': _mockEvents().first};
+    if (image != null) {
+      return await _multipart('/events', data, image, imageName)
+          as Map<String, dynamic>;
+    }
     return await _post('/events', data) as Map<String, dynamic>;
   }
 
   // PUT /events/{id}.
   Future<Map<String, dynamic>> updateEvent(
     int id,
-    Map<String, dynamic> data,
-  ) async {
+    Map<String, dynamic> data, [
+    List<int>? image,
+    String imageName = 'affiche.jpg',
+  ]) async {
     if (useMock) return {'data': _mockEvents().first};
+    if (image != null) {
+      // PHP ne lit pas les fichiers d'un PUT : POST avec _method=PUT.
+      return await _multipart(
+        '/events/$id',
+        {...data, '_method': 'PUT'},
+        image,
+        imageName,
+      ) as Map<String, dynamic>;
+    }
     return await _put('/events/$id', data) as Map<String, dynamic>;
   }
 
@@ -334,13 +376,47 @@ class ApiService {
   Future<Map<String, dynamic>> createAnnouncement(
     int id,
     String title,
-    String message,
-  ) async {
+    String message, [
+    List<int>? image,
+    String imageName = 'affiche.jpg',
+  ]) async {
     if (useMock) return {'data': _mockAnnouncements().first};
-    return await _post('/events/$id/announcements', {
-      'title': title,
-      'message': message,
-    }) as Map<String, dynamic>;
+    final data = {'title': title, 'message': message};
+    final path = '/events/$id/announcements';
+    if (image != null) {
+      return await _multipart(path, data, image, imageName)
+          as Map<String, dynamic>;
+    }
+    return await _post(path, data) as Map<String, dynamic>;
+  }
+
+  // PUT /announcements/{id}.
+  Future<void> updateAnnouncement(
+    int id,
+    String title,
+    String message, [
+    List<int>? image,
+    String imageName = 'affiche.jpg',
+  ]) async {
+    if (useMock) return;
+    final data = {'title': title, 'message': message};
+    if (image != null) {
+      // PHP ne lit pas les fichiers d'un PUT : POST avec _method=PUT.
+      await _multipart(
+        '/announcements/$id',
+        {...data, '_method': 'PUT'},
+        image,
+        imageName,
+      );
+      return;
+    }
+    await _put('/announcements/$id', data);
+  }
+
+  // DELETE /announcements/{id}.
+  Future<void> deleteAnnouncement(int id) async {
+    if (useMock) return;
+    await _delete('/announcements/$id');
   }
 
   // ---------- Notifications ----------
@@ -366,12 +442,29 @@ class ApiService {
   // ---------- Réservations ----------
 
   // POST /events/{id}/reserve avec quantité.
-  Future<Map<String, dynamic>> reserve(int id, int quantity) async {
+  Future<Map<String, dynamic>> reserve(
+    int id,
+    int quantity, [
+    Map<String, dynamic> options = const {},
+  ]) async {
     if (useMock) {
       return {'data': _mockReservation(eventId: id, quantity: quantity)};
     }
-    return await _post('/events/$id/reserve', {'quantity': quantity})
-        as Map<String, dynamic>;
+    return await _post('/events/$id/reserve', {
+      'quantity': quantity,
+      ...options,
+    }) as Map<String, dynamic>;
+  }
+
+  // GET /agencies : points de retrait des billets.
+  Future<List<dynamic>> getAgencies() async {
+    if (useMock) {
+      return [
+        {'id': 1, 'name': 'Agence de démonstration', 'city': 'Cotonou'},
+      ];
+    }
+    final response = await _get('/agencies') as Map<String, dynamic>;
+    return response['data'] as List<dynamic>;
   }
 
   // GET /my-reservations.
@@ -404,9 +497,10 @@ class ApiService {
           .where((user) => role == null || user['role'] == role)
           .toList();
     }
-    final response =
-        await _get('/admin/users', role == null ? null : {'role': role})
-            as Map<String, dynamic>;
+    final response = await _get(
+      '/admin/users',
+      role == null ? null : {'role': role},
+    ) as Map<String, dynamic>;
     return response['data'] as List<dynamic>;
   }
 

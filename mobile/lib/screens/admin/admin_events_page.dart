@@ -1,10 +1,10 @@
 // Administration : tous les événements de la plateforme, avec suppression (modération).
 import 'package:evenement_app/models/parse.dart';
 import 'package:evenement_app/services/api_service.dart';
-import 'package:evenement_app/theme/app_theme.dart';
 import 'package:evenement_app/utils/format.dart';
 import 'package:evenement_app/widgets/app_bottom_nav.dart';
 import 'package:flutter/material.dart';
+import 'package:evenement_app/widgets/ticket_widgets.dart';
 
 class AdminEventsPage extends StatefulWidget {
   const AdminEventsPage({super.key});
@@ -106,7 +106,7 @@ class _AdminEventsPageState extends State<AdminEventsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Événements')),
+      appBar: colorAppBar('Événements'),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -137,25 +137,35 @@ class _AdminEventsPageState extends State<AdminEventsPage> {
                 itemBuilder: (context, index) {
                   final event = _events[index];
                   final busy = _busyId == event['id'];
+                  final color = ticketColor(parseInt(event['id']));
                   return Card(
-                    child: ListTile(
-                      title: Text(
-                        '${event['title']}',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                    clipBehavior: Clip.antiAlias,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        border: Border(
+                          left: BorderSide(color: color, width: 6),
+                        ),
                       ),
-                      subtitle: Text(
-                        '${event['organizer_name'] ?? 'Organisateur inconnu'} • ${event['city']}\n'
-                        '${parseInt(event['tickets_sold'])} vendu(s) • '
-                        '${parseInt(event['tickets_available'])} restant(s) • '
-                        '${formatPrice(parseDouble(event['price']))}',
-                      ),
-                      isThreeLine: true,
-                      trailing: IconButton(
-                        tooltip: 'Supprimer',
-                        onPressed: busy ? null : () => _delete(event),
-                        icon: const Icon(
-                          Icons.delete_outline,
-                          color: AppTheme.accent,
+                      child: ListTile(
+                        title: Text(
+                          '${event['title']}',
+                          style: TextStyle(
+                            color: color,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        subtitle: Text(
+                          '${event['organizer_name'] ?? 'Organisateur inconnu'} • ${event['city']}\n'
+                          '${parseInt(event['tickets_sold'])} vendu(s) • '
+                          '${parseInt(event['tickets_available'])} restant(s) • '
+                          '${formatPrice(parseDouble(event['price']))}',
+                        ),
+                        isThreeLine: true,
+                        trailing: IconButton(
+                          tooltip: 'Supprimer',
+                          onPressed: busy ? null : () => _delete(event),
+                          color: Colors.red.shade700,
+                          icon: const Icon(Icons.delete_outline),
                         ),
                       ),
                     ),

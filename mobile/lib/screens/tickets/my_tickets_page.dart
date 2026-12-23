@@ -4,6 +4,7 @@ import 'package:evenement_app/services/api_service.dart';
 import 'package:evenement_app/theme/app_theme.dart';
 import 'package:evenement_app/utils/format.dart';
 import 'package:evenement_app/widgets/app_bottom_nav.dart';
+import 'package:evenement_app/widgets/ticket_widgets.dart';
 import 'package:flutter/material.dart';
 
 class MyTicketsPage extends StatefulWidget {
@@ -71,10 +72,21 @@ class _MyTicketsPageState extends State<MyTicketsPage> {
     }
   }
 
+  Color _statusColor(String status) {
+    switch (status) {
+      case 'confirmed':
+        return AppTheme.success;
+      case 'cancelled':
+        return Colors.red.shade700;
+      default:
+        return Colors.orange.shade800;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Mes billets')),
+      appBar: colorAppBar('Mes billets'),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -111,43 +123,54 @@ class _MyTicketsPageState extends State<MyTicketsPage> {
                 ),
               ),
             )
-          : RefreshIndicator(
-              onRefresh: () => _load(silent: true),
-              child: ListView.separated(
-                padding: const EdgeInsets.all(8),
-                itemCount: _reservations.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 4),
-                itemBuilder: (context, index) {
-                  final reservation = _reservations[index];
-                  return Card(
-                    child: ListTile(
-                      leading: const Icon(
-                        Icons.confirmation_number_outlined,
-                        color: AppTheme.primary,
-                      ),
-                      title: Text(
-                        reservation.eventTitle,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: Text(
-                        '${reservation.quantity} billet(s) • '
-                        '${formatPrice(reservation.totalPrice)}\n'
-                        'Réservé le ${formatDateTime(reservation.createdAt)}',
-                      ),
-                      isThreeLine: true,
-                      trailing: Text(
-                        _statusLabel(reservation.status),
-                        style: const TextStyle(
-                          color: AppTheme.success,
-                          fontWeight: FontWeight.w600,
+          : Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: RefreshIndicator(
+                  onRefresh: () => _load(silent: true),
+                  child: ListView.separated(
+                    // La marge du bas laisse la place au bouton « Réserver ».
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
+                    itemCount: _reservations.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (context, index) {
+                      final reservation = _reservations[index];
+                      final statusColor = _statusColor(reservation.status);
+                      return TicketTile(
+                        color: ticketColor(index),
+                        icon: Icons.confirmation_number_outlined,
+                        title: reservation.eventTitle,
+                        details:
+                            '${reservation.quantity} billet(s) • '
+                            '${formatPrice(reservation.totalPrice)}\n'
+                            'Réservé le ${formatDateTime(reservation.createdAt)}',
+                        trailing: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: statusColor.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            _statusLabel(reservation.status),
+                            style: TextStyle(
+                              color: statusColor,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  );
-                },
+                      );
+                    },
+                  ),
+                ),
               ),
             ),
       floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: AppTheme.mango,
+        foregroundColor: AppTheme.primary,
         onPressed: () => Navigator.pushNamed(context, '/tickets'),
         icon: const Icon(Icons.add),
         label: const Text('Réserver'),

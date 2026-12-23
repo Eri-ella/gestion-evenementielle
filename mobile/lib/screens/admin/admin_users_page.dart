@@ -3,6 +3,7 @@ import 'package:evenement_app/services/api_service.dart';
 import 'package:evenement_app/theme/app_theme.dart';
 import 'package:evenement_app/widgets/app_bottom_nav.dart';
 import 'package:flutter/material.dart';
+import 'package:evenement_app/widgets/ticket_widgets.dart';
 
 class AdminUsersPage extends StatefulWidget {
   const AdminUsersPage({super.key});
@@ -67,12 +68,12 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
       await _api.setOrganizerVerified(id, verified);
       await _load(silent: true);
       if (!mounted) return;
-      _showMessage(
-        verified ? 'Organisateur validé.' : 'Validation retirée.',
-      );
+      _showMessage(verified ? 'Organisateur validé.' : 'Validation retirée.');
     } on ApiException catch (e) {
       if (!mounted) return;
-      _showMessage(e.errors.values.isNotEmpty ? e.errors.values.first : e.message);
+      _showMessage(
+        e.errors.values.isNotEmpty ? e.errors.values.first : e.message,
+      );
     } catch (_) {
       if (!mounted) return;
       _showMessage('Action impossible pour le moment.');
@@ -84,7 +85,7 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Organisateurs')),
+      appBar: colorAppBar('Organisateurs'),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -116,8 +117,20 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
                   final user = _users[index];
                   final verified = user['is_verified'] == true;
                   final busy = _busyId == user['id'];
+                  // Vert si validé, orange si en attente.
+                  final color = verified
+                      ? AppTheme.success
+                      : const Color(0xFFB54708);
                   return Card(
+                    color: verified ? null : const Color(0xFFFFF4E5),
                     child: SwitchListTile(
+                      secondary: CircleAvatar(
+                        backgroundColor: color,
+                        foregroundColor: Colors.white,
+                        child: Icon(
+                          verified ? Icons.verified : Icons.hourglass_top,
+                        ),
+                      ),
                       value: verified,
                       activeThumbColor: AppTheme.adminColor,
                       onChanged: busy ? null : (value) => _toggle(user, value),
@@ -125,9 +138,21 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
                         '${user['name']}',
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
-                      subtitle: Text(
-                        '${user['email']}\n'
-                        '${verified ? 'Validé' : 'En attente de validation'}',
+                      subtitle: Text.rich(
+                        TextSpan(
+                          text: '${user['email']}\n',
+                          children: [
+                            TextSpan(
+                              text: verified
+                                  ? 'Validé'
+                                  : 'En attente de validation',
+                              style: TextStyle(
+                                color: color,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                       isThreeLine: true,
                     ),

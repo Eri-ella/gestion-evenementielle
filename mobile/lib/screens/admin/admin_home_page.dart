@@ -8,6 +8,7 @@ import 'package:evenement_app/widgets/app_bottom_nav.dart';
 import 'package:evenement_app/widgets/role_badge.dart';
 import 'package:evenement_app/widgets/stat_card.dart';
 import 'package:flutter/material.dart';
+import 'package:evenement_app/widgets/ticket_widgets.dart';
 
 class AdminHomePage extends StatefulWidget {
   const AdminHomePage({super.key});
@@ -66,7 +67,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Administration')),
+      appBar: colorAppBar('Administration'),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -102,32 +103,49 @@ class _AdminHomePageState extends State<AdminHomePage> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 26,
-                backgroundColor: color.withValues(alpha: 0.12),
-                foregroundColor: color,
-                child: const Icon(Icons.admin_panel_settings_outlined),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              gradient: LinearGradient(
+                colors: [color, Color.lerp(color, Colors.black, 0.35)!],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Bonjour, ${user.name}',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    RoleBadge(role: user.role),
-                  ],
+            ),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 26,
+                  backgroundColor: Colors.white,
+                  foregroundColor: color,
+                  child: const Icon(Icons.admin_panel_settings_outlined),
                 ),
-              ),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Bonjour, ${user.name}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      // Fond blanc pour que le badge reste lisible.
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: RoleBadge(role: user.role),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
           if (pending > 0) ...[
             const SizedBox(height: 16),
@@ -140,11 +158,15 @@ class _AdminHomePageState extends State<AdminHomePage> {
                     const Icon(Icons.hourglass_top, color: Color(0xFFB54708)),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text('$pending organisateur(s) en attente de validation'),
+                      child: Text(
+                        '$pending organisateur(s) en attente de validation',
+                      ),
                     ),
                     TextButton(
-                      onPressed: () =>
-                          Navigator.pushReplacementNamed(context, '/admin-users'),
+                      onPressed: () => Navigator.pushReplacementNamed(
+                        context,
+                        '/admin-users',
+                      ),
                       child: const Text('Voir'),
                     ),
                   ],

@@ -112,11 +112,6 @@ class _EventDetailPageState extends State<EventDetailPage> {
     }
   }
 
-  String _formatPrice(double price) {
-    if (price == 0) return 'Gratuit';
-    return '${price.toStringAsFixed(0)} FCFA';
-  }
-
   @override
   Widget build(BuildContext context) {
     final event = _event;
@@ -196,19 +191,37 @@ class _EventDetailPageState extends State<EventDetailPage> {
                           (announcement) => Padding(
                             padding: const EdgeInsets.only(bottom: 10),
                             child: Card(
-                              child: ListTile(
-                                leading: const CircleAvatar(
-                                  backgroundColor: Color(0xFFE8F5F2),
-                                  foregroundColor: AppTheme.success,
-                                  child: Icon(Icons.campaign_outlined),
-                                ),
-                                title: Text(
-                                  announcement.title,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
+                              clipBehavior: Clip.antiAlias,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (announcement.imageUrl != null)
+                                    Image.network(
+                                      announcement.imageUrl!,
+                                      height: 220,
+                                      fit: BoxFit.contain,
+                                      webHtmlElementStrategy:
+                                          WebHtmlElementStrategy.fallback,
+                                      errorBuilder: (_, _, _) => const Padding(
+                                        padding: EdgeInsets.all(16),
+                                        child: Text('Affiche indisponible.'),
+                                      ),
+                                    ),
+                                  ListTile(
+                                    leading: const CircleAvatar(
+                                      backgroundColor: Color(0xFFE8F5F2),
+                                      foregroundColor: AppTheme.success,
+                                      child: Icon(Icons.campaign_outlined),
+                                    ),
+                                    title: Text(
+                                      announcement.title,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    subtitle: Text(announcement.message),
                                   ),
-                                ),
-                                subtitle: Text(announcement.message),
+                                ],
                               ),
                             ),
                           ),
@@ -227,9 +240,7 @@ class _EventDetailPageState extends State<EventDetailPage> {
                         '/reserve',
                         arguments: event.id,
                       ),
-                      child: Text(
-                        'Réserver un billet (${_formatPrice(event.price)})',
-                      ),
+                      child: const Text('Réserver un billet'),
                     ),
                   ),
                 ),

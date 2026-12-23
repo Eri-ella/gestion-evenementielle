@@ -13,6 +13,10 @@ class Event {
   final int? organizerId;
   final bool isSubscribed;
 
+  final bool isPast;
+  final String? imageUrl;
+  final List<TicketType> ticketTypes;
+
   const Event({
     required this.id,
     required this.title,
@@ -24,6 +28,9 @@ class Event {
     required this.ticketsAvailable,
     this.organizerId,
     this.isSubscribed = false,
+    this.isPast = false,
+    this.imageUrl,
+    this.ticketTypes = const [],
   });
 
   factory Event.fromJson(Map<String, dynamic> json) {
@@ -42,6 +49,32 @@ class Event {
                 ? json['organizer_id']
                 : int.parse(json['organizer_id'].toString())),
       isSubscribed: json['is_subscribed'] == true,
+      isPast: json['is_past'] == true,
+      imageUrl: json['image_url'],
+      ticketTypes: (json['ticket_types'] as List<dynamic>? ?? [])
+          .map((e) => TicketType.fromJson(e as Map<String, dynamic>))
+          .toList(),
     );
   }
+}
+
+class TicketType {
+  final int? id;
+  final String name;
+  final double price;
+  final int ticketsAvailable;
+
+  const TicketType({
+    this.id,
+    required this.name,
+    required this.price,
+    required this.ticketsAvailable,
+  });
+
+  factory TicketType.fromJson(Map<String, dynamic> json) => TicketType(
+    id: json['id'] == null ? null : parseInt(json['id']),
+    name: json['name'] ?? '',
+    price: parseDouble(json['price']),
+    ticketsAvailable: parseInt(json['tickets_available']),
+  );
 }

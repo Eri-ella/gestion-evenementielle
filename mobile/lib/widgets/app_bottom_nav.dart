@@ -48,7 +48,12 @@ class AppBottomNav extends StatelessWidget {
       Icons.event_note_outlined,
       Icons.event_note,
     ),
-    _NavTab('/events', 'Explorer', Icons.explore_outlined, Icons.explore),
+    _NavTab(
+      '/announcements-feed',
+      'Annonces',
+      Icons.campaign_outlined,
+      Icons.campaign,
+    ),
     _NavTab('/profile', 'Profil', Icons.person_outline, Icons.person),
   ];
 

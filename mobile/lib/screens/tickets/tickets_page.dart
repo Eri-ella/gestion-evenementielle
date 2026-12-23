@@ -1,8 +1,8 @@
 // Choisir un billet : événements qui ont encore des places, un tap ouvre la réservation.
 import 'package:evenement_app/models/event.dart';
 import 'package:evenement_app/services/api_service.dart';
-import 'package:evenement_app/theme/app_theme.dart';
 import 'package:evenement_app/utils/format.dart';
+import 'package:evenement_app/widgets/ticket_widgets.dart';
 import 'package:flutter/material.dart';
 
 class TicketsPage extends StatefulWidget {
@@ -62,7 +62,7 @@ class _TicketsPageState extends State<TicketsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Choisir un billet')),
+      appBar: colorAppBar('Choisir un billet'),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -86,38 +86,34 @@ class _TicketsPageState extends State<TicketsPage> {
           ? const Center(
               child: Text('Aucun événement avec des places disponibles.'),
             )
-          : RefreshIndicator(
-              onRefresh: () => _load(silent: true),
-              child: ListView.separated(
-                padding: const EdgeInsets.all(8),
-                itemCount: _events.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 4),
-                itemBuilder: (context, index) {
-                  final event = _events[index];
-                  return Card(
-                    child: ListTile(
-                      leading: const Icon(
-                        Icons.event_available_outlined,
-                        color: AppTheme.primary,
-                      ),
-                      title: Text(
-                        event.title,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: Text(
-                        '${formatDateTime(event.startDate)} • ${event.city}\n'
-                        '${event.ticketsAvailable} place(s) • ${formatPrice(event.price)}',
-                      ),
-                      isThreeLine: true,
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => Navigator.pushNamed(
-                        context,
-                        '/reserve',
-                        arguments: event.id,
-                      ),
-                    ),
-                  );
-                },
+          : Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: RefreshIndicator(
+                  onRefresh: () => _load(silent: true),
+                  child: ListView.separated(
+                    padding: const EdgeInsets.all(12),
+                    itemCount: _events.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (context, index) {
+                      final event = _events[index];
+                      return TicketTile(
+                        color: ticketColor(index),
+                        icon: Icons.event_available_outlined,
+                        title: event.title,
+                        details:
+                            '${formatDateTime(event.startDate)} • ${event.city}\n'
+                            '${event.ticketsAvailable} place(s) • ${formatPrice(event.price)}',
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.pushNamed(
+                          context,
+                          '/reserve',
+                          arguments: event.id,
+                        ),
+                      );
+                    },
+                  ),
+                ),
               ),
             ),
     );

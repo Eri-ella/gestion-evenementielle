@@ -5,8 +5,11 @@ import 'package:evenement_app/models/user.dart';
 import 'package:evenement_app/services/api_service.dart';
 import 'package:evenement_app/theme/app_theme.dart';
 import 'package:evenement_app/utils/format.dart';
+import 'package:evenement_app/widgets/announcement_dialog.dart';
 import 'package:evenement_app/widgets/app_bottom_nav.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:evenement_app/widgets/ticket_widgets.dart';
 
 class OrganizerPage extends StatefulWidget {
   const OrganizerPage({super.key});
@@ -86,20 +89,28 @@ class _OrganizerPageState extends State<OrganizerPage> {
   }
 
   Future<void> _announce(Event event) async {
-    final result = await showDialog<(String, String)>(
+    final result = await showDialog<(String, String, Uint8List?, String)>(
       context: context,
-      builder: (_) => _AnnouncementDialog(eventTitle: event.title),
+      builder: (_) => AnnouncementDialog(eventTitle: event.title),
     );
     if (result == null || !mounted) return;
 
     setState(() => _busyId = event.id);
     try {
-      await _api.createAnnouncement(event.id, result.$1, result.$2);
+      await _api.createAnnouncement(
+        event.id,
+        result.$1,
+        result.$2,
+        result.$3,
+        result.$4,
+      );
       if (!mounted) return;
       _showMessage('Annonce publiée. Les abonnés sont notifiés.');
     } on ApiException catch (e) {
       if (!mounted) return;
-      _showMessage(e.errors.values.isNotEmpty ? e.errors.values.first : e.message);
+      _showMessage(
+        e.errors.values.isNotEmpty ? e.errors.values.first : e.message,
+      );
     } catch (_) {
       if (!mounted) return;
       _showMessage('Publication impossible pour le moment.');
@@ -148,7 +159,7 @@ class _OrganizerPageState extends State<OrganizerPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Mes événements')),
+      appBar: colorAppBar('Mes événements'),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -169,7 +180,9 @@ class _OrganizerPageState extends State<OrganizerPage> {
               ),
             )
           : _events.isEmpty
-          ? const Center(child: Text("Vous n'avez pas encore créé d'événement."))
+          ? const Center(
+              child: Text("Vous n'avez pas encore créé d'événement."),
+            )
           : RefreshIndicator(
               onRefresh: () => _load(silent: true),
               child: ListView.separated(
@@ -179,53 +192,76 @@ class _OrganizerPageState extends State<OrganizerPage> {
                 itemBuilder: (context, index) {
                   final event = _events[index];
                   final busy = _busyId == event.id;
+                  final color = ticketColor(event.id);
                   return Card(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Bandeau à la couleur de l'événement.
+                        Container(
+                          color: color,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                          child: Text(
                             event.title,
                             style: const TextStyle(
+                              color: Colors.white,
                               fontWeight: FontWeight.w800,
                               fontSize: 16,
                             ),
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${formatDateTime(event.startDate)} • ${event.city}',
-                          ),
-                          Text(
-                            '${event.ticketsAvailable} place(s) • '
-                            '${formatPrice(event.price)}',
-                          ),
-                          const SizedBox(height: 4),
-                          Row(
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 10, 8, 8),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              TextButton.icon(
-                                onPressed: busy ? null : () => _announce(event),
-                                icon: const Icon(Icons.campaign_outlined),
-                                label: Text(busy ? 'Patientez...' : 'Annonce'),
+                              Text(
+                                '${formatDateTime(event.startDate)} • ${event.city}',
                               ),
-                              const Spacer(),
-                              IconButton(
-                                tooltip: 'Modifier',
-                                onPressed: busy ? null : () => _edit(event),
-                                icon: const Icon(Icons.edit_outlined),
+                              Text(
+                                '${event.ticketsAvailable} place(s) • '
+                                '${formatPrice(event.price)}',
                               ),
-                              IconButton(
-                                tooltip: 'Supprimer',
-                                onPressed: busy ? null : () => _delete(event),
-                                icon: const Icon(
-                                  Icons.delete_outline,
-                                  color: AppTheme.accent,
-                                ),
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  TextButton.icon(
+                                    onPressed: busy
+                                        ? null
+                                        : () => _announce(event),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: color,
+                                    ),
+                                    icon: const Icon(Icons.campaign_outlined),
+                                    label: Text(
+                                      busy ? 'Patientez...' : 'Annonce',
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  IconButton(
+                                    tooltip: 'Modifier',
+                                    color: AppTheme.primary,
+                                    onPressed: busy ? null : () => _edit(event),
+                                    icon: const Icon(Icons.edit_outlined),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Supprimer',
+                                    onPressed: busy
+                                        ? null
+                                        : () => _delete(event),
+                                    color: Colors.red.shade700,
+                                    icon: const Icon(Icons.delete_outline),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   );
                 },
@@ -233,78 +269,12 @@ class _OrganizerPageState extends State<OrganizerPage> {
             ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _create,
+        backgroundColor: AppTheme.mango,
+        foregroundColor: AppTheme.primary,
         icon: const Icon(Icons.add),
         label: const Text('Créer un événement'),
       ),
       bottomNavigationBar: const AppBottomNav(selectedIndex: 1),
-    );
-  }
-}
-
-// Boîte de dialogue de publication d'une annonce (titre + message).
-class _AnnouncementDialog extends StatefulWidget {
-  final String eventTitle;
-
-  const _AnnouncementDialog({required this.eventTitle});
-
-  @override
-  State<_AnnouncementDialog> createState() => _AnnouncementDialogState();
-}
-
-class _AnnouncementDialogState extends State<_AnnouncementDialog> {
-  final _formKey = GlobalKey<FormState>();
-  final _title = TextEditingController();
-  final _message = TextEditingController();
-
-  @override
-  void dispose() {
-    _title.dispose();
-    _message.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    if (!_formKey.currentState!.validate()) return;
-    Navigator.pop(context, (_title.text.trim(), _message.text.trim()));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text('Annonce : ${widget.eventTitle}'),
-      content: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextFormField(
-                controller: _title,
-                decoration: const InputDecoration(labelText: 'Titre'),
-                validator: (value) => value == null || value.trim().isEmpty
-                    ? 'Titre requis.'
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _message,
-                maxLines: 4,
-                decoration: const InputDecoration(labelText: 'Message'),
-                validator: (value) => value == null || value.trim().isEmpty
-                    ? 'Message requis.'
-                    : null,
-              ),
-            ],
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Annuler'),
-        ),
-        TextButton(onPressed: _submit, child: const Text('Publier')),
-      ],
     );
   }
 }
