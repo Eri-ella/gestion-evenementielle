@@ -78,12 +78,12 @@ class _RegisterPageState extends State<RegisterPage> {
             padding: const EdgeInsets.symmetric(vertical: 14),
             child: Column(
               children: [
-                Icon(icon, color: selected ? Colors.white : color),
+                Icon(icon, color: selected ? AppTheme.onPrimary : color),
                 const SizedBox(height: 6),
                 Text(
                   AppTheme.roleLabel(role),
                   style: TextStyle(
-                    color: selected ? Colors.white : color,
+                    color: selected ? AppTheme.onPrimary : color,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

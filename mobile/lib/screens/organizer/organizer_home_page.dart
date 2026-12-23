@@ -97,7 +97,7 @@ class _OrganizerHomePageState extends State<OrganizerHomePage> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _create,
         backgroundColor: AppTheme.organizerColor,
-        foregroundColor: Colors.white,
+        foregroundColor: AppTheme.onPrimary,
         icon: const Icon(Icons.add),
         label: const Text('Créer un événement'),
       ),
@@ -122,15 +122,13 @@ class _OrganizerHomePageState extends State<OrganizerHomePage> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
-              gradient: LinearGradient(
-                colors: [color, Color.lerp(color, Colors.black, 0.35)!],
-              ),
+              color: color,
             ),
             child: Row(
               children: [
                 CircleAvatar(
                   radius: 26,
-                  backgroundColor: Colors.white,
+                  backgroundColor: AppTheme.surface,
                   foregroundColor: color,
                   child: Text(
                     user.name.isEmpty ? '?' : user.name[0].toUpperCase(),
@@ -148,7 +146,7 @@ class _OrganizerHomePageState extends State<OrganizerHomePage> {
                       Text(
                         'Bonjour, ${user.name}',
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: AppTheme.onPrimary,
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
                         ),
@@ -157,7 +155,7 @@ class _OrganizerHomePageState extends State<OrganizerHomePage> {
                       // Fond blanc pour que le badge reste lisible.
                       DecoratedBox(
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: AppTheme.onPrimary,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: RoleBadge(role: user.role),
@@ -171,12 +169,12 @@ class _OrganizerHomePageState extends State<OrganizerHomePage> {
           if (!user.isVerified) ...[
             const SizedBox(height: 16),
             const Card(
-              color: Color(0xFFFFF4E5),
+              color: AppTheme.softWarning,
               child: Padding(
                 padding: EdgeInsets.all(12),
                 child: Row(
                   children: [
-                    Icon(Icons.hourglass_top, color: Color(0xFFB54708)),
+                    Icon(Icons.hourglass_top, color: AppTheme.warning),
                     SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -272,7 +270,7 @@ class _OrganizerHomePageState extends State<OrganizerHomePage> {
             const SizedBox(height: 2),
             Text(
               '${formatDateTime(event['start_date']?.toString())} • ${event['city']}',
-              style: const TextStyle(color: Color(0xFF667085)),
+              style: const TextStyle(color: AppTheme.muted),
             ),
             const SizedBox(height: 10),
             ClipRRect(
@@ -298,7 +296,7 @@ class _OrganizerHomePageState extends State<OrganizerHomePage> {
             const SizedBox(height: 2),
             Text(
               '${parseInt(event['subscribers_count'])} abonné(s)',
-              style: const TextStyle(color: Color(0xFF667085), fontSize: 13),
+              style: const TextStyle(color: AppTheme.muted, fontSize: 13),
             ),
           ],
         ),

@@ -335,7 +335,7 @@ class _CreateEventPageState extends State<CreateEventPage> {
                   FilledButton(
                     style: FilledButton.styleFrom(
                       backgroundColor: AppTheme.organizerColor,
-                      foregroundColor: Colors.white,
+                      foregroundColor: AppTheme.onPrimary,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
                     onPressed: _busy ? null : _submit,

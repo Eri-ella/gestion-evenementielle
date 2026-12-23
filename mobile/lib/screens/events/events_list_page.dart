@@ -1,6 +1,7 @@
 // Liste des événements : charge les données du ApiService en mock.
 import 'package:evenement_app/models/event.dart';
 import 'package:evenement_app/services/api_service.dart';
+import 'package:evenement_app/theme/app_theme.dart';
 import 'package:evenement_app/widgets/app_bottom_nav.dart';
 import 'package:evenement_app/widgets/event_card.dart';
 import 'package:flutter/material.dart';
@@ -134,7 +135,7 @@ class _EventsListPageState extends State<EventsListPage> {
                         selectedColor: Theme.of(context).colorScheme.primary,
                         labelStyle: TextStyle(
                           color: selected
-                              ? Colors.white
+                              ? AppTheme.onPrimary
                               : Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.w600,
                         ),

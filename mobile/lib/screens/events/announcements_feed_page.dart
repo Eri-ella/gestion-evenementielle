@@ -224,13 +224,13 @@ class _AnnouncementsFeedPageState extends State<AnnouncementsFeedPage> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.campaign, color: Colors.white),
+                    const Icon(Icons.campaign, color: AppTheme.onPrimary),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         event.title,
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: AppTheme.onPrimary,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -285,7 +285,7 @@ class _AnnouncementsFeedPageState extends State<AnnouncementsFeedPage> {
                         IconButton(
                           tooltip: 'Supprimer',
                           onPressed: () => _delete(announcement),
-                          color: Colors.red.shade700,
+                          color: AppTheme.error,
                           icon: const Icon(Icons.delete_outline),
                         ),
                       ],
@@ -349,7 +349,7 @@ class _AnnouncementsFeedPageState extends State<AnnouncementsFeedPage> {
       floatingActionButton: _loading || _error != null
           ? null
           : FloatingActionButton.extended(
-              backgroundColor: AppTheme.mango,
+              backgroundColor: AppTheme.accent,
               foregroundColor: AppTheme.primary,
               onPressed: _create,
               icon: const Icon(Icons.add),

@@ -137,16 +137,16 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       return Card(
                         // Les non lues ressortent sur un fond jaune clair.
                         color: notification.isRead
-                            ? Colors.white
-                            : const Color(0xFFFFF4D9),
+                            ? AppTheme.surface
+                            : AppTheme.softWarning,
                         child: ListTile(
                           leading: CircleAvatar(
                             backgroundColor: notification.isRead
                                 ? AppTheme.background
                                 : AppTheme.accent,
                             foregroundColor: notification.isRead
-                                ? const Color(0xFF667085)
-                                : Colors.white,
+                                ? AppTheme.muted
+                                : AppTheme.onPrimary,
                             child: Icon(
                               notification.isRead
                                   ? Icons.notifications_none

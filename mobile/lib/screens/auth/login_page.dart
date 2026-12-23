@@ -55,7 +55,7 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     return AuthLayout(
       icon: Icons.confirmation_number_outlined,
-      title: 'Bienvenue',
+      title: 'Connexion',
       subtitle: 'Connectez-vous pour découvrir les événements.',
       child: Form(
         key: _formKey,

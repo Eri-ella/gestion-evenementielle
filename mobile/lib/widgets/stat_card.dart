@@ -1,4 +1,5 @@
 // Carte de chiffre clé (tableaux de bord organisateur et administrateur).
+import 'package:evenement_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
 class StatCard extends StatelessWidget {
@@ -20,14 +21,7 @@ class StatCard extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            // Mélange avec du noir : le texte blanc reste lisible.
-            colors: [color, Color.lerp(color, Colors.black, 0.25)!],
-          ),
-        ),
+        decoration: BoxDecoration(color: color),
         padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -36,10 +30,10 @@ class StatCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
+                color: AppTheme.onPrimary.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, color: Colors.white, size: 22),
+              child: Icon(icon, color: AppTheme.onPrimary, size: 22),
             ),
             FittedBox(
               fit: BoxFit.scaleDown,
@@ -49,13 +43,13 @@ class StatCard extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
-                  color: Colors.white,
+                  color: AppTheme.onPrimary,
                 ),
               ),
             ),
             Text(
               label,
-              style: const TextStyle(fontSize: 13, color: Colors.white),
+              style: const TextStyle(fontSize: 13, color: AppTheme.onPrimary),
             ),
           ],
         ),

@@ -118,15 +118,13 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
                   final verified = user['is_verified'] == true;
                   final busy = _busyId == user['id'];
                   // Vert si validé, orange si en attente.
-                  final color = verified
-                      ? AppTheme.success
-                      : const Color(0xFFB54708);
+                  final color = verified ? AppTheme.success : AppTheme.warning;
                   return Card(
-                    color: verified ? null : const Color(0xFFFFF4E5),
+                    color: verified ? null : AppTheme.softWarning,
                     child: SwitchListTile(
                       secondary: CircleAvatar(
                         backgroundColor: color,
-                        foregroundColor: Colors.white,
+                        foregroundColor: AppTheme.onPrimary,
                         child: Icon(
                           verified ? Icons.verified : Icons.hourglass_top,
                         ),

@@ -2,27 +2,18 @@
 import 'package:evenement_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 
-const ticketGradient = LinearGradient(
-  begin: Alignment.topLeft,
-  end: Alignment.bottomRight,
-  colors: [AppTheme.primary, AppTheme.adminColor],
-);
-
 // Une couleur différente d'un billet à l'autre.
 Color ticketColor(int index) => const [
   AppTheme.primary,
-  AppTheme.adminColor,
-  AppTheme.organizerColor,
   AppTheme.accent,
+  AppTheme.success,
+  AppTheme.text,
 ][index % 4];
 
 PreferredSizeWidget colorAppBar(String title) => AppBar(
-  title: Text(title, style: const TextStyle(color: Colors.white)),
-  foregroundColor: Colors.white,
-  flexibleSpace: const DecoratedBox(
-    decoration: BoxDecoration(gradient: ticketGradient),
-    child: SizedBox.expand(),
-  ),
+  title: Text(title, style: const TextStyle(color: AppTheme.onPrimary)),
+  foregroundColor: AppTheme.onPrimary,
+  backgroundColor: AppTheme.primary,
 );
 
 // Carte en forme de billet : souche colorée à gauche, informations à droite.
@@ -58,7 +49,7 @@ class TicketTile extends StatelessWidget {
                 color: color,
                 child: SizedBox(
                   width: 64,
-                  child: Icon(icon, color: Colors.white, size: 30),
+                  child: Icon(icon, color: AppTheme.onPrimary, size: 30),
                 ),
               ),
               Expanded(

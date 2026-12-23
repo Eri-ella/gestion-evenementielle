@@ -208,7 +208,7 @@ class _OrganizerPageState extends State<OrganizerPage> {
                           child: Text(
                             event.title,
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AppTheme.onPrimary,
                               fontWeight: FontWeight.w800,
                               fontSize: 16,
                             ),
@@ -253,7 +253,7 @@ class _OrganizerPageState extends State<OrganizerPage> {
                                     onPressed: busy
                                         ? null
                                         : () => _delete(event),
-                                    color: Colors.red.shade700,
+                                    color: AppTheme.error,
                                     icon: const Icon(Icons.delete_outline),
                                   ),
                                 ],
@@ -269,7 +269,7 @@ class _OrganizerPageState extends State<OrganizerPage> {
             ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _create,
-        backgroundColor: AppTheme.mango,
+        backgroundColor: AppTheme.accent,
         foregroundColor: AppTheme.primary,
         icon: const Icon(Icons.add),
         label: const Text('Créer un événement'),

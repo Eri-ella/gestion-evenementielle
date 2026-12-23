@@ -77,9 +77,9 @@ class _MyTicketsPageState extends State<MyTicketsPage> {
       case 'confirmed':
         return AppTheme.success;
       case 'cancelled':
-        return Colors.red.shade700;
+        return AppTheme.error;
       default:
-        return Colors.orange.shade800;
+        return AppTheme.warning;
     }
   }
 
@@ -169,7 +169,7 @@ class _MyTicketsPageState extends State<MyTicketsPage> {
               ),
             ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppTheme.mango,
+        backgroundColor: AppTheme.accent,
         foregroundColor: AppTheme.primary,
         onPressed: () => Navigator.pushNamed(context, '/tickets'),
         icon: const Icon(Icons.add),

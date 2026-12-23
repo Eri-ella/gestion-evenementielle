@@ -1,6 +1,7 @@
 // Administration : tous les événements de la plateforme, avec suppression (modération).
 import 'package:evenement_app/models/parse.dart';
 import 'package:evenement_app/services/api_service.dart';
+import 'package:evenement_app/theme/app_theme.dart';
 import 'package:evenement_app/utils/format.dart';
 import 'package:evenement_app/widgets/app_bottom_nav.dart';
 import 'package:flutter/material.dart';
@@ -164,7 +165,7 @@ class _AdminEventsPageState extends State<AdminEventsPage> {
                         trailing: IconButton(
                           tooltip: 'Supprimer',
                           onPressed: busy ? null : () => _delete(event),
-                          color: Colors.red.shade700,
+                          color: AppTheme.error,
                           icon: const Icon(Icons.delete_outline),
                         ),
                       ),

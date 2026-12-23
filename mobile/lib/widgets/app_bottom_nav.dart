@@ -106,7 +106,7 @@ class AppBottomNav extends StatelessWidget {
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
-            color: selected ? color : const Color(0xFF667085),
+            color: selected ? color : AppTheme.muted,
             fontSize: 12,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
           );

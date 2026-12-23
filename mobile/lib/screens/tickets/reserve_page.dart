@@ -263,7 +263,7 @@ class _ReservePageState extends State<ReservePage> {
     margin: const EdgeInsets.only(bottom: 16),
     padding: const EdgeInsets.all(20),
     decoration: BoxDecoration(
-      gradient: ticketGradient,
+      color: AppTheme.primary,
       borderRadius: BorderRadius.circular(18),
     ),
     child: Column(
@@ -272,7 +272,7 @@ class _ReservePageState extends State<ReservePage> {
         Text(
           event.title,
           style: const TextStyle(
-            color: Colors.white,
+            color: AppTheme.onPrimary,
             fontSize: 22,
             fontWeight: FontWeight.w800,
           ),
@@ -280,7 +280,7 @@ class _ReservePageState extends State<ReservePage> {
         const SizedBox(height: 6),
         Text(
           '${formatDateTime(event.startDate)}, ${event.city}',
-          style: const TextStyle(color: Colors.white),
+          style: const TextStyle(color: AppTheme.onPrimary),
         ),
       ],
     ),
@@ -351,9 +351,29 @@ class _ReservePageState extends State<ReservePage> {
                     onPressed: _quantity < max && !_busy
                         ? () => setState(() => _quantity++)
                         : null,
-                    icon: const Icon(Icons.add),
+                    icon: const Icon(Icons.add_circle_outline),
                   ),
                 ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Total : ${formatPrice(total)}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppTheme.text,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: _busy || max < 1 ? null : _reserve,
+                child: _busy
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(total > 0 ? 'Confirmer la réservation' : 'Réserver'),
               ),
             ],
           ),
@@ -412,16 +432,6 @@ class _ReservePageState extends State<ReservePage> {
                     ),
                   ),
             ],
-          ),
-          FilledButton(
-            onPressed: _busy || max < 1 ? null : _reserve,
-            child: _busy
-                ? const SizedBox(
-                    height: 20,
-                    width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(total > 0 ? 'Payer ${formatPrice(total)}' : 'Réserver'),
           ),
         ],
       ],

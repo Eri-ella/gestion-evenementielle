@@ -2,6 +2,7 @@ import 'package:evenement_app/models/announcement.dart';
 import 'package:evenement_app/models/event.dart';
 import 'package:evenement_app/services/api_service.dart';
 import 'package:evenement_app/theme/app_theme.dart';
+import 'package:evenement_app/widgets/leaf_pattern.dart';
 import 'package:flutter/material.dart';
 
 class EventDetailPage extends StatefulWidget {
@@ -156,10 +157,8 @@ class _EventDetailPageState extends State<EventDetailPage> {
                       const SizedBox(height: 8),
                       Text(
                         event.description,
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          height: 1.5,
-                          color: const Color(0xFF475467),
-                        ),
+                        style: Theme.of(context).textTheme.bodyLarge
+                            ?.copyWith(height: 1.5, color: AppTheme.muted),
                       ),
                       const SizedBox(height: 20),
                       Row(
@@ -209,7 +208,7 @@ class _EventDetailPageState extends State<EventDetailPage> {
                                     ),
                                   ListTile(
                                     leading: const CircleAvatar(
-                                      backgroundColor: Color(0xFFE8F5F2),
+                                      backgroundColor: AppTheme.softSuccess,
                                       foregroundColor: AppTheme.success,
                                       child: Icon(Icons.campaign_outlined),
                                     ),
@@ -232,7 +231,7 @@ class _EventDetailPageState extends State<EventDetailPage> {
                 SafeArea(
                   top: false,
                   child: Container(
-                    color: Colors.white,
+                    color: AppTheme.surface,
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                     child: FilledButton(
                       onPressed: () => Navigator.pushNamed(
@@ -265,91 +264,115 @@ class _EventHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppTheme.primary, Color(0xFF3E4E91)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Align(
-              alignment: Alignment.topLeft,
-              child: IconButton(
-                onPressed: onBack,
-                icon: const Icon(Icons.arrow_back, color: Colors.white),
-              ),
-            ),
-            Text(
-              event.title,
-              style: Theme.of(context).textTheme.headlineSmall
-                  ?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _HeaderChip(
-                  icon: Icons.calendar_today_outlined,
-                  label: _formatDate(event.startDate),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 190,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              LeafPattern(eventId: event.id),
+              if (event.imageUrl != null)
+                Image.network(
+                  event.imageUrl!,
+                  fit: BoxFit.cover,
+                  webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+                  errorBuilder: (_, _, _) => LeafPattern(eventId: event.id),
                 ),
-                _HeaderChip(
-                  icon: Icons.location_on_outlined,
-                  label: event.city,
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                const CircleAvatar(
-                  backgroundColor: Colors.white,
-                  foregroundColor: AppTheme.primary,
-                  child: Icon(Icons.person_outline),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    event.organizerId == null
-                        ? 'Organisateur'
-                        : 'Organisateur ${event.organizerId}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
+              SafeArea(
+                bottom: false,
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: IconButton(
+                    onPressed: onBack,
+                    icon: const Icon(
+                      Icons.arrow_back,
+                      color: AppTheme.onPrimary,
                     ),
                   ),
                 ),
-                event.isSubscribed
-                    ? OutlinedButton(
-                        onPressed: busy ? null : onToggleSubscription,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: const BorderSide(color: Colors.white),
-                          minimumSize: const Size(120, 44),
+              ),
+            ],
+          ),
+        ),
+        ColoredBox(
+          color: AppTheme.surface,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  event.title,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    color: AppTheme.text,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _HeaderChip(
+                      icon: Icons.calendar_today_outlined,
+                      label: _formatDate(event.startDate),
+                    ),
+                    _HeaderChip(
+                      icon: Icons.location_on_outlined,
+                      label: event.city,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    const CircleAvatar(
+                      backgroundColor: AppTheme.primary,
+                      foregroundColor: AppTheme.onPrimary,
+                      child: Icon(Icons.person_outline),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        event.organizerId == null
+                            ? 'Organisateur'
+                            : 'Organisateur ${event.organizerId}',
+                        style: const TextStyle(
+                          color: AppTheme.text,
+                          fontWeight: FontWeight.w600,
                         ),
-                        child: Text(busy ? 'Patientez...' : 'Se désabonner'),
-                      )
-                    : FilledButton(
-                        onPressed: busy ? null : onToggleSubscription,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppTheme.accent,
-                          foregroundColor: Colors.white,
-                          minimumSize: const Size(120, 44),
-                        ),
-                        child: Text(busy ? 'Patientez...' : "S'abonner"),
                       ),
+                    ),
+                    event.isSubscribed
+                        ? OutlinedButton(
+                            onPressed: busy ? null : onToggleSubscription,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppTheme.primary,
+                              side: const BorderSide(color: AppTheme.primary),
+                              minimumSize: const Size(120, 44),
+                            ),
+                            child: Text(
+                              busy ? 'Patientez...' : 'Se désabonner',
+                            ),
+                          )
+                        : FilledButton(
+                            onPressed: busy ? null : onToggleSubscription,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppTheme.accent,
+                              foregroundColor: AppTheme.onPrimary,
+                              minimumSize: const Size(120, 44),
+                            ),
+                            child: Text(busy ? 'Patientez...' : "S'abonner"),
+                          ),
+                  ],
+                ),
               ],
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 
@@ -372,15 +395,15 @@ class _HeaderChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.16),
+        color: AppTheme.softPrimary,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: Colors.white),
+          Icon(icon, size: 16, color: AppTheme.primary),
           const SizedBox(width: 5),
-          Text(label, style: const TextStyle(color: Colors.white)),
+          Text(label, style: const TextStyle(color: AppTheme.text)),
         ],
       ),
     );

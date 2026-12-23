@@ -107,15 +107,13 @@ class _AdminHomePageState extends State<AdminHomePage> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
-              gradient: LinearGradient(
-                colors: [color, Color.lerp(color, Colors.black, 0.35)!],
-              ),
+              color: color,
             ),
             child: Row(
               children: [
                 CircleAvatar(
                   radius: 26,
-                  backgroundColor: Colors.white,
+                  backgroundColor: AppTheme.surface,
                   foregroundColor: color,
                   child: const Icon(Icons.admin_panel_settings_outlined),
                 ),
@@ -127,7 +125,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
                       Text(
                         'Bonjour, ${user.name}',
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: AppTheme.onPrimary,
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
                         ),
@@ -136,7 +134,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
                       // Fond blanc pour que le badge reste lisible.
                       DecoratedBox(
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: AppTheme.onPrimary,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: RoleBadge(role: user.role),
@@ -150,12 +148,12 @@ class _AdminHomePageState extends State<AdminHomePage> {
           if (pending > 0) ...[
             const SizedBox(height: 16),
             Card(
-              color: const Color(0xFFFFF4E5),
+              color: AppTheme.softWarning,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
                 child: Row(
                   children: [
-                    const Icon(Icons.hourglass_top, color: Color(0xFFB54708)),
+                    const Icon(Icons.hourglass_top, color: AppTheme.warning),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(

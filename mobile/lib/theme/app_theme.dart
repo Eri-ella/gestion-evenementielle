@@ -1,16 +1,23 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  static const primary = Color(0xFF1B2A6B);
-  static const accent = Color(0xFFF26A4F);
-  static const success = Color(0xFF1F8F7A);
-  static const background = Color(0xFFF2F3F9);
-
-  // Une couleur par espace : on reconnaît d'un coup d'oeil où l'on est.
-  static const organizerColor = Color(0xFF0F766E);
-  static const adminColor = Color(0xFF6D28D9);
-  static const border = Color(0xFFDFE2EE);
-  static const mango = Color(0xFFF7B32B);
+  static const primary = Color(0xFFB84A28);
+  static const accent = Color(0xFFD88C22);
+  static const success = Color(0xFF4A6332);
+  static const text = Color(0xFF38201C);
+  static const background = Color(0xFFFAF3E6);
+  static const surface = Color(0xFFFFFFFF);
+  static const onPrimary = Color(0xFFFFFFFF);
+  static const muted = Color(0xFF6F625D);
+  static const border = Color(0xFFE5D6C3);
+  static const organizerColor = success;
+  static const adminColor = primary;
+  static const warning = accent;
+  static const error = Color(0xFF9E2F20);
+  static const softSuccess = Color(0xFFE9EEDC);
+  static const softWarning = Color(0xFFFFEDCF);
+  static const softPrimary = Color(0xFFF4DDD2);
+  static const shadow = Color(0x332E1611);
 
   static Color roleColor(String role) {
     switch (role) {
@@ -40,7 +47,7 @@ class AppTheme {
       brightness: Brightness.light,
       primary: primary,
       secondary: accent,
-      surface: Colors.white,
+      surface: surface,
     );
 
     return ThemeData(
@@ -49,10 +56,10 @@ class AppTheme {
       scaffoldBackgroundColor: background,
       appBarTheme: const AppBarTheme(
         backgroundColor: background,
-        foregroundColor: primary,
+        foregroundColor: text,
         centerTitle: false,
         titleTextStyle: TextStyle(
-          color: primary,
+          color: text,
           fontSize: 22,
           fontWeight: FontWeight.w800,
         ),
@@ -60,7 +67,7 @@ class AppTheme {
         scrolledUnderElevation: 0,
       ),
       cardTheme: CardThemeData(
-        color: Colors.white,
+        color: surface,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
@@ -70,7 +77,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: surface,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
@@ -102,13 +109,11 @@ class AppTheme {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: Colors.white,
-        indicatorColor: mango.withValues(alpha: 0.35),
+        backgroundColor: surface,
+        indicatorColor: accent.withValues(alpha: 0.35),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           return TextStyle(
-            color: states.contains(WidgetState.selected)
-                ? primary
-                : const Color(0xFF667085),
+            color: states.contains(WidgetState.selected) ? primary : muted,
             fontSize: 12,
             fontWeight: states.contains(WidgetState.selected)
                 ? FontWeight.w600

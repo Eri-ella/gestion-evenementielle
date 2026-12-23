@@ -3,7 +3,7 @@
 // flutter run --dart-define=USE_MOCK=true --dart-define=API_URL=http://IP_DU_PC:8000/api
 const String baseUrl = String.fromEnvironment(
   'API_URL',
-  defaultValue: 'http://10.0.2.2:8000/api',
+  defaultValue: 'http://127.0.0.1:8000/api',
 );
 
 bool _useMock = const bool.fromEnvironment('USE_MOCK', defaultValue: false);

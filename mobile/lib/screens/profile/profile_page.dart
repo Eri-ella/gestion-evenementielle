@@ -100,21 +100,14 @@ class _ProfilePageState extends State<ProfilePage> {
                       Container(
                         padding: const EdgeInsets.all(24),
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              AppTheme.roleColor(user!.role),
-                              AppTheme.adminColor,
-                            ],
-                          ),
+                          color: AppTheme.roleColor(user!.role),
                           borderRadius: BorderRadius.circular(24),
                         ),
                         child: Column(
                           children: [
                             const CircleAvatar(
                               radius: 40,
-                              backgroundColor: AppTheme.mango,
+                              backgroundColor: AppTheme.accent,
                               foregroundColor: AppTheme.primary,
                               child: Icon(Icons.person, size: 44),
                             ),
@@ -123,7 +116,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               user.name,
                               textAlign: TextAlign.center,
                               style: const TextStyle(
-                                color: Colors.white,
+                                color: AppTheme.onPrimary,
                                 fontWeight: FontWeight.w800,
                                 fontSize: 22,
                               ),
@@ -131,7 +124,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             const SizedBox(height: 10),
                             DecoratedBox(
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: AppTheme.surface,
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: RoleBadge(role: user.role),
@@ -168,7 +161,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       const SizedBox(height: 20),
                       FilledButton.icon(
                         style: FilledButton.styleFrom(
-                          backgroundColor: Colors.red.shade700,
+                          backgroundColor: AppTheme.error,
                         ),
                         onPressed: _busy ? null : _logout,
                         icon: const Icon(Icons.logout),

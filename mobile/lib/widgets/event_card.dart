@@ -1,6 +1,7 @@
 import 'package:evenement_app/models/event.dart';
 import 'package:evenement_app/theme/app_theme.dart';
 import 'package:evenement_app/utils/format.dart';
+import 'package:evenement_app/widgets/leaf_pattern.dart';
 import 'package:flutter/material.dart';
 
 // Carte en forme de billet : l'affiche en haut, le prix sur le talon détachable.
@@ -28,19 +29,6 @@ class EventCard extends StatelessWidget {
     'déc.',
   ];
 
-  Color get _color {
-    switch (event.category.toLowerCase()) {
-      case 'musique':
-        return const Color(0xFF5B2A86);
-      case 'tech':
-        return const Color(0xFF0B5C7A);
-      case 'cuisine':
-        return const Color(0xFFA63D1F);
-      default:
-        return AppTheme.primary;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final date = DateTime.tryParse(event.startDate)?.toLocal();
@@ -57,57 +45,57 @@ class EventCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  ColoredBox(color: _color),
+                  LeafPattern(eventId: event.id),
                   if (event.imageUrl != null) ...[
                     Image.network(
                       event.imageUrl!,
                       fit: BoxFit.cover,
                       webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      errorBuilder: (_, _, _) => LeafPattern(eventId: event.id),
                     ),
-                    // Voile sombre : le texte reste lisible sur l'affiche.
-                    const ColoredBox(color: Color(0x80000000)),
                   ],
-                  Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (date != null)
-                          Text(
-                            '${date.day} ${_months[date.month - 1]}',
-                            style: const TextStyle(
-                              color: AppTheme.mango,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        const Spacer(),
-                        Text(
-                          event.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            height: 1.15,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          event.city,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 ],
+              ),
+            ),
+            ColoredBox(
+              color: AppTheme.surface,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (date != null)
+                      Text(
+                        '${date.day} ${_months[date.month - 1]}',
+                        style: const TextStyle(
+                          color: AppTheme.primary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    Text(
+                      event.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppTheme.text,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        height: 1.15,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      event.city,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppTheme.muted,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             // Ligne de découpe du talon.
