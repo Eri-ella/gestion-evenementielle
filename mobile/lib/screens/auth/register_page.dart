@@ -1,5 +1,7 @@
 // Formulaire d'inscription : envoie name, email, password et role.
 import 'package:evenement_app/services/api_service.dart';
+import 'package:evenement_app/theme/app_theme.dart';
+import 'package:evenement_app/widgets/auth_layout.dart';
 import 'package:flutter/material.dart';
 
 class RegisterPage extends StatefulWidget {
@@ -43,7 +45,10 @@ class _RegisterPageState extends State<RegisterPage> {
       });
       await _api.saveToken(data['token'] as String);
       if (!mounted) return;
-      Navigator.pushReplacementNamed(context, '/events');
+      Navigator.pushReplacementNamed(
+        context,
+        ApiService.homeRouteFor(ApiService.cachedRole),
+      );
     } on ApiException catch (e) {
       if (!mounted) return;
       _showMessage(
@@ -57,116 +62,121 @@ class _RegisterPageState extends State<RegisterPage> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Inscription')),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Form(
-            key: _formKey,
+  // Une tuile par rôle, à la couleur de son espace.
+  Widget _roleChoice(String role, IconData icon) {
+    final selected = _role == role;
+    final color = AppTheme.roleColor(role);
+
+    return Expanded(
+      child: Material(
+        color: selected ? color : color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => setState(() => _role = role),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 24),
+                Icon(icon, color: selected ? Colors.white : color),
+                const SizedBox(height: 6),
                 Text(
-                  'Créer un compte',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Rejoignez la communauté événementielle.',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium
-                      ?.copyWith(color: const Color(0xFF667085)),
-                ),
-                const SizedBox(height: 28),
-                TextFormField(
-                  controller: _name,
-                  decoration: const InputDecoration(
-                    labelText: 'Nom',
-                    prefixIcon: Icon(Icons.person_outline),
+                  AppTheme.roleLabel(role),
+                  style: TextStyle(
+                    color: selected ? Colors.white : color,
+                    fontWeight: FontWeight.w600,
                   ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Nom requis.';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _email,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
-                    prefixIcon: Icon(Icons.email_outlined),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Email requis.';
-                    }
-                    if (!value.contains('@')) return 'Email invalide.';
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _password,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Mot de passe',
-                    prefixIcon: Icon(Icons.lock_outline),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.length < 6) {
-                      return '6 caractères minimum.';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _role,
-                  decoration: const InputDecoration(
-                    labelText: 'Rôle',
-                    prefixIcon: Icon(Icons.badge_outlined),
-                  ),
-                  items: const [
-                    DropdownMenuItem(
-                      value: 'participant',
-                      child: Text('Participant'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'organizer',
-                      child: Text('Organisateur'),
-                    ),
-                  ],
-                  onChanged: (value) {
-                    if (value != null) setState(() => _role = value);
-                  },
-                ),
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: _loading ? null : _register,
-                  child: _loading
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('S’inscrire'),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Déjà un compte ? Se connecter'),
                 ),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AuthLayout(
+      icon: Icons.celebration_outlined,
+      title: 'Créer un compte',
+      subtitle: 'Rejoignez la communauté événementielle.',
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextFormField(
+              controller: _name,
+              decoration: const InputDecoration(
+                labelText: 'Nom',
+                prefixIcon: Icon(Icons.person_outline),
+              ),
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Nom requis.';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(
+                labelText: 'Email',
+                prefixIcon: Icon(Icons.email_outlined),
+              ),
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Email requis.';
+                }
+                if (!value.contains('@')) return 'Email invalide.';
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _password,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'Mot de passe',
+                prefixIcon: Icon(Icons.lock_outline),
+              ),
+              validator: (value) {
+                if (value == null || value.length < 6) {
+                  return '6 caractères minimum.';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                _roleChoice('participant', Icons.local_activity_outlined),
+                const SizedBox(width: 12),
+                _roleChoice('organizer', Icons.campaign_outlined),
+              ],
+            ),
+            const SizedBox(height: 20),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.roleColor(_role),
+              ),
+              onPressed: _loading ? null : _register,
+              child: _loading
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('S’inscrire'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Déjà un compte ? Se connecter'),
+            ),
+          ],
         ),
       ),
     );

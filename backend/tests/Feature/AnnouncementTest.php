@@ -54,7 +54,7 @@ class AnnouncementTest extends TestCase
         Sanctum::actingAs($subscriber);
         $id = $this->getJson('/api/notifications')
             ->assertOk()
-            ->assertJsonPath('data.0.message', 'Nouvelle annonce : Horaire')
+            ->assertJsonPath('data.0.message', 'Nouvelle annonce « Concert Live » : Horaire')
             ->assertJsonPath('data.0.is_read', false)
             ->json('data.0.id');
         $this->patchJson("/api/notifications/{$id}/read")

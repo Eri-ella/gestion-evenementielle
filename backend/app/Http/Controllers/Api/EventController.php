@@ -6,13 +6,21 @@ use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Subscription;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class EventController extends Controller
 {
     // Liste des événements avec filtres et pagination.
     public function index(Request $request)
     {
-        $query = Event::query();
+        // Filtres invalides (ex. ?date=abc) : 422 au format du contrat.
+        $request->validate([
+            'date' => ['nullable', 'date'],
+            'page' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $query = Event::with('ticketTypes');
 
         // Filtre par ville.
         if ($request->filled('city')) {
@@ -80,24 +88,46 @@ class EventController extends Controller
         ]);
     }
 
-    // Créer un événement (organisateur vérifié).
+    // Création d'un événement (organisateur vérifié).
     public function store(Request $request)
     {
-        if (! $request->user()->is_verified) {
-            return response()->json(['message' => 'Accès interdit.'], 403);
+        $user = $request->user();
+
+        if (! $user->is_verified) {
+            return response()->json(['message' => 'Compte organisateur non vérifié.'], 403);
         }
 
-        $data = $request->validate($this->rules(['after:now']));
+        $data = $this->validatedData($request, true);
+        $types = $data['ticket_types'] ?? [];
+        unset($data['ticket_types'], $data['image']);
 
-        // L'organisateur est toujours l'utilisateur connecté, jamais une valeur envoyée.
-        $data['organizer_id'] = $request->user()->id;
+        if ($request->hasFile('image')) {
+            $data['image_path'] = $request->file('image')->store('events', 'public');
+        }
 
-        $event = Event::create($data);
+        $event = DB::transaction(function () use ($data, $types, $user) {
+            $event = Event::create($data + [
+                'organizer_id' => $user->id,
+                'price' => 0,
+                'tickets_available' => 0,
+            ]);
 
-        return response()->json(['data' => $this->eventData($event, false)], 201);
+            foreach (array_values($types) as $position => $type) {
+                $event->ticketTypes()->create($type + ['position' => $position]);
+            }
+
+            $event->ensureDefaultTicketType();
+            $event->syncFromTicketTypes();
+
+            return $event;
+        });
+
+        return response()->json([
+            'data' => $this->eventData($event, false),
+        ], 201);
     }
 
-    // Modifier un événement (propriétaire uniquement).
+    // Mise à jour d'un événement (propriétaire uniquement).
     public function update(Request $request, $id)
     {
         $event = Event::find($id);
@@ -110,16 +140,44 @@ class EventController extends Controller
             return response()->json(['message' => 'Accès interdit.'], 403);
         }
 
-        $event->update($request->validate($this->rules()));
+        $data = $this->validatedData($request, false);
+        unset($data['image']);
+
+        if ($request->hasFile('image')) {
+            if ($event->image_path) {
+                Storage::disk('public')->delete($event->image_path);
+            }
+
+            $data['image_path'] = $request->file('image')->store('events', 'public');
+        }
+
+        DB::transaction(function () use ($event, $data) {
+            $event->update($data);
+
+            // Un seul type de billet : le prix et le stock saisis s'appliquent à lui.
+            // Plusieurs types : ils se modifient un par un, et l'événement en est le résumé.
+            if ($event->ticketTypes()->count() === 1) {
+                $values = array_filter([
+                    'price' => $data['price'] ?? null,
+                    'quantity_available' => $data['tickets_available'] ?? null,
+                ], fn($value) => $value !== null);
+
+                $event->ticketTypes()->first()->update($values);
+            }
+
+            $event->syncFromTicketTypes();
+        });
 
         $isSubscribed = Subscription::where('user_id', $request->user()->id)
             ->where('event_id', $event->id)
             ->exists();
 
-        return response()->json(['data' => $this->eventData($event, $isSubscribed)]);
+        return response()->json([
+            'data' => $this->eventData($event, $isSubscribed),
+        ]);
     }
 
-    // Supprimer un événement (propriétaire uniquement).
+    // Suppression d'un événement (propriétaire uniquement).
     public function destroy(Request $request, $id)
     {
         $event = Event::find($id);
@@ -132,24 +190,35 @@ class EventController extends Controller
             return response()->json(['message' => 'Accès interdit.'], 403);
         }
 
-        // Les abonnements, annonces, notifications et réservations liés sont supprimés en cascade.
         $event->delete();
 
         return response()->json(['message' => 'Événement supprimé.']);
     }
 
-    // Règles de validation communes à la création et à la modification.
-    private function rules(array $dateRules = []): array
+    // Champs du contrat pour créer ou modifier un événement.
+    private function validatedData(Request $request, bool $creating): array
     {
-        return [
-            'title' => ['required', 'string', 'max:200'],
-            'description' => ['required', 'string', 'max:5000'],
-            'city' => ['required', 'string', 'max:100'],
-            'category' => ['required', 'string', 'max:100'],
-            'start_date' => ['required', 'date', ...$dateRules],
-            'price' => ['required', 'numeric', 'min:0', 'max:99999999'],
-            'tickets_available' => ['required', 'integer', 'min:0', 'max:1000000'],
-        ];
+        // Avec des types de billets, le prix et le stock sont calculés à partir d'eux.
+        $simple = $creating ? 'required_without:ticket_types' : 'sometimes';
+
+        return $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['required', 'string'],
+            'city' => ['required', 'string', 'max:255'],
+            'category' => ['required', 'string', 'max:255'],
+            'start_date' => request()->isMethod('post') && request()->is('api/events')
+             ? ['required', 'date', 'after:now']
+             : ['required', 'date'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+            'price' => [$simple, 'numeric', 'min:0'],
+            'tickets_available' => [$simple, 'integer', 'min:0'],
+            'image' => ['nullable', 'image', 'max:4096'],
+            'ticket_types' => $creating ? ['sometimes', 'array', 'min:1', 'max:10'] : ['prohibited'],
+            'ticket_types.*.name' => ['required', 'string', 'max:60'],
+            'ticket_types.*.description' => ['nullable', 'string', 'max:255'],
+            'ticket_types.*.price' => ['required', 'numeric', 'min:0'],
+            'ticket_types.*.quantity_available' => ['required', 'integer', 'min:0'],
+        ]);
     }
 
     // Format commun pour un événement.
@@ -161,7 +230,18 @@ class EventController extends Controller
             'description' => $event->description,
             'city' => $event->city,
             'category' => $event->category,
-            'start_date' => $event->start_date ? $event->start_date->toIso8601String() : null,
+            // Format du contrat : 2026-12-30T18:00:00Z (toujours en UTC).
+            'start_date' => $event->start_date ? $event->start_date->toIso8601ZuluString() : null,
+            'end_date' => $event->end_date?->toIso8601ZuluString(),
+            'is_past' => $event->isPast(),
+            'image_url' => $event->imageUrl(),
+            'ticket_types' => $event->ticketTypes->map(fn($type) => [
+                'id' => $type->id,
+                'name' => $type->name,
+                'description' => $type->description,
+                'price' => (float) $type->price,
+                'tickets_available' => (int) $type->quantity_available,
+            ])->values(),
             'price' => (float) $event->price,
             'tickets_available' => (int) $event->tickets_available,
             'organizer_id' => $event->organizer_id,

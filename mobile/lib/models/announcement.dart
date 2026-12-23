@@ -5,6 +5,7 @@ class Announcement {
   final String title;
   final String message;
   final String? createdAt;
+  final String? imageUrl;
 
   const Announcement({
     required this.id,
@@ -12,6 +13,7 @@ class Announcement {
     required this.title,
     required this.message,
     this.createdAt,
+    this.imageUrl,
   });
 
   factory Announcement.fromJson(Map<String, dynamic> json) {
@@ -23,6 +25,7 @@ class Announcement {
       title: json['title'] ?? '',
       message: json['message'] ?? '',
       createdAt: json['created_at'],
+      imageUrl: json['image_url'],
     );
   }
 }

@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 
 class SubscriptionController extends Controller
 {
-    // S'abonner à un événement.
+    // S'abonner à un événement (sans effet si déjà abonné).
     public function store(Request $request, $id)
     {
         $event = Event::find($id);
@@ -18,7 +18,6 @@ class SubscriptionController extends Controller
             return response()->json(['message' => 'Événement introuvable.'], 404);
         }
 
-        // firstOrCreate évite les doublons si l'utilisateur est déjà abonné.
         $subscription = Subscription::firstOrCreate([
             'user_id' => $request->user()->id,
             'event_id' => $event->id,
@@ -29,7 +28,7 @@ class SubscriptionController extends Controller
         ], $subscription->wasRecentlyCreated ? 201 : 200);
     }
 
-    // Se désabonner d'un événement.
+    // Se désabonner d'un événement (sans effet si pas abonné).
     public function destroy(Request $request, $id)
     {
         $event = Event::find($id);
@@ -38,7 +37,6 @@ class SubscriptionController extends Controller
             return response()->json(['message' => 'Événement introuvable.'], 404);
         }
 
-        // On ne supprime que l'abonnement de l'utilisateur connecté.
         Subscription::where('user_id', $request->user()->id)
             ->where('event_id', $event->id)
             ->delete();

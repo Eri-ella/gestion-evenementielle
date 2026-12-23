@@ -8,21 +8,26 @@ use Illuminate\Http\Request;
 
 class NotificationController extends Controller
 {
-    // Liste des notifications de l'utilisateur connecté (la plus récente en premier).
+    // Notifications de l'utilisateur connecté (les plus récentes d'abord).
     public function index(Request $request)
     {
-        $notifications = $request->user()->notifications()->latest()->latest('id')->get();
+        $notifications = UserNotification::where('user_id', $request->user()->id)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn($notification) => $this->notificationData($notification))
+            ->values();
 
-        return response()->json([
-            'data' => $notifications->map(fn ($item) => $this->notificationData($item))->values(),
-        ]);
+        return response()->json(['data' => $notifications]);
     }
 
-    // Marquer une notification comme lue.
+    // Marquer une de ses notifications comme lue.
     public function markAsRead(Request $request, $id)
     {
-        // On cherche uniquement parmi les notifications de l'utilisateur connecté.
-        $notification = $request->user()->notifications()->find($id);
+        // On cherche parmi SES notifications : celle d'un autre utilisateur donne un 404.
+        $notification = UserNotification::where('user_id', $request->user()->id)
+            ->where('id', $id)
+            ->first();
 
         if (! $notification) {
             return response()->json(['message' => 'Notification introuvable.'], 404);
@@ -30,18 +35,20 @@ class NotificationController extends Controller
 
         $notification->update(['is_read' => true]);
 
-        return response()->json(['data' => $this->notificationData($notification)]);
+        return response()->json([
+            'data' => $this->notificationData($notification),
+        ]);
     }
 
-    // Format commun pour une notification (voir docs/API_CONTRAT.md).
+    // Format commun pour une notification.
     private function notificationData(UserNotification $notification): array
     {
         return [
             'id' => $notification->id,
-            'event_id' => (int) $notification->event_id,
+            'event_id' => $notification->event_id,
             'message' => $notification->message,
-            'is_read' => $notification->is_read,
-            'created_at' => $notification->created_at?->toIso8601String(),
+            'is_read' => (bool) $notification->is_read,
+            'created_at' => $notification->created_at?->toIso8601ZuluString(),
         ];
     }
 }

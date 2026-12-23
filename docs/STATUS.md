@@ -30,10 +30,10 @@ Légende : ✅ fait · 🟡 en cours · ⬜ à faire. Chacun met à jour ses lig
 ## Billets (C)
 | Fonctionnalité | Priorité | État |
 |---|---|---|
-| Réservation API + contrôle du stock | P1 | ⬜ (stub 501) |
-| Écran réservation | P1 | ⬜ |
-| Écran Mes billets | P1 | ⬜ |
-| Espace organisateur (créer événement, annonce) | P2 | ⬜ |
+| Réservation API + contrôle du stock | P1 | ✅ |
+| Écran réservation | P1 | ✅ (mock) |
+| Écran Mes billets | P1 | ✅ (mock) |
+| Espace organisateur (créer événement, annonce) | P2 | ✅ (mock) |
 
 ## Intégration (tous)
 | Tâche | État |
@@ -45,3 +45,14 @@ Légende : ✅ fait · 🟡 en cours · ⬜ à faire. Chacun met à jour ses lig
 - Ne touchez qu'à vos fichiers. Fichiers partagés (`main.dart`, `api_service.dart`) : ajoutez vos méthodes/routes, ne modifiez pas celles des autres.
 - Commit et push chaque soir sur votre branche.
 - Le contrat `docs/API_CONTRAT.md` est la référence : on ne change pas les noms de champs.
+
+## Espaces par rôle (ajout)
+
+| Fonctionnalité | Priorité | État |
+|---|---|---|
+| API : tableau de bord organisateur (`/organizer/dashboard`) | P2 | ✅ |
+| API : administration (stats, validation des organisateurs, modération) | P2 | ✅ |
+| Mobile : navigation et accueil propres à chaque rôle | P1 | ✅ (mock) |
+| Mobile : tableau de bord organisateur | P2 | ✅ (mock) |
+| Mobile : espace administrateur (stats, organisateurs, événements) | P2 | ✅ (mock) |
+| Design : thème par rôle, cartes, navigation | P2 | ⬜ première version, à affiner |

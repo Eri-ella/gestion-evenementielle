@@ -27,33 +27,55 @@ class _EventDetailPageState extends State<EventDetailPage> {
     _loadEvent();
   }
 
-  Future<void> _loadEvent() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  void _showMessage(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  // silent = true : on rafraîchit sans remplacer la page par un spinner.
+  Future<void> _loadEvent({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
 
     try {
       final response = await _api.getEvent(widget.eventId);
       final event = Event.fromJson(response['data'] as Map<String, dynamic>);
-      final rawAnnouncements = await _api.getAnnouncements(widget.eventId);
-      final announcements = rawAnnouncements
-          .map((item) => Announcement.fromJson(item as Map<String, dynamic>))
-          .toList();
+
+      // Les annonces sont secondaires : si elles échouent, le détail reste affiché.
+      var announcements = _announcements;
+      try {
+        final rawAnnouncements = await _api.getAnnouncements(widget.eventId);
+        announcements = rawAnnouncements
+            .map((item) => Announcement.fromJson(item as Map<String, dynamic>))
+            .toList();
+      } catch (_) {}
+
       if (!mounted) return;
       setState(() {
         _event = event;
         _announcements = announcements;
         _loading = false;
+        _error = null;
       });
     } on ApiException catch (e) {
       if (!mounted) return;
+      if (silent) {
+        _showMessage(e.message);
+        return;
+      }
       setState(() {
         _error = e.message;
         _loading = false;
       });
     } catch (_) {
       if (!mounted) return;
+      if (silent) {
+        _showMessage('Détail indisponible.');
+        return;
+      }
       setState(() {
         _error = 'Détail indisponible.';
         _loading = false;
@@ -74,27 +96,20 @@ class _EventDetailPageState extends State<EventDetailPage> {
       } else {
         await _api.subscribe(event.id);
       }
-      await _loadEvent();
+      await _loadEvent(silent: true);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            wasSubscribed ? 'Abonnement annulé.' : 'Abonnement confirmé.',
-          ),
-        ),
+      _showMessage(
+        wasSubscribed ? 'Abonnement annulé.' : 'Abonnement confirmé.',
       );
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+      _showMessage(e.message);
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage('Action impossible pour le moment.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-  }
-
-  String _formatPrice(double price) {
-    if (price == 0) return 'Gratuit';
-    return '${price.toStringAsFixed(0)} FCFA';
   }
 
   @override
@@ -176,19 +191,37 @@ class _EventDetailPageState extends State<EventDetailPage> {
                           (announcement) => Padding(
                             padding: const EdgeInsets.only(bottom: 10),
                             child: Card(
-                              child: ListTile(
-                                leading: const CircleAvatar(
-                                  backgroundColor: Color(0xFFE8F5F2),
-                                  foregroundColor: AppTheme.success,
-                                  child: Icon(Icons.campaign_outlined),
-                                ),
-                                title: Text(
-                                  announcement.title,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
+                              clipBehavior: Clip.antiAlias,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (announcement.imageUrl != null)
+                                    Image.network(
+                                      announcement.imageUrl!,
+                                      height: 220,
+                                      fit: BoxFit.contain,
+                                      webHtmlElementStrategy:
+                                          WebHtmlElementStrategy.fallback,
+                                      errorBuilder: (_, _, _) => const Padding(
+                                        padding: EdgeInsets.all(16),
+                                        child: Text('Affiche indisponible.'),
+                                      ),
+                                    ),
+                                  ListTile(
+                                    leading: const CircleAvatar(
+                                      backgroundColor: Color(0xFFE8F5F2),
+                                      foregroundColor: AppTheme.success,
+                                      child: Icon(Icons.campaign_outlined),
+                                    ),
+                                    title: Text(
+                                      announcement.title,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    subtitle: Text(announcement.message),
                                   ),
-                                ),
-                                subtitle: Text(announcement.message),
+                                ],
                               ),
                             ),
                           ),
@@ -207,9 +240,7 @@ class _EventDetailPageState extends State<EventDetailPage> {
                         '/reserve',
                         arguments: event.id,
                       ),
-                      child: Text(
-                        'Réserver un billet (${_formatPrice(event.price)})',
-                      ),
+                      child: const Text('Réserver un billet'),
                     ),
                   ),
                 ),

@@ -15,6 +15,14 @@ class Reservation extends Model
         'quantity',
         'total_price',
         'status',
+        'ticket_type_id',
+        'payment_method',
+        'payment_status',
+        'payment_reference',
+        'paid_at',
+        'delivery_method',
+        'agency_id',
+        'pickup_code',
     ];
 
     protected function casts(): array
@@ -22,6 +30,7 @@ class Reservation extends Model
         return [
             'quantity' => 'integer',
             'total_price' => 'decimal:2',
+            'paid_at' => 'datetime',
         ];
     }
 
@@ -35,5 +44,20 @@ class Reservation extends Model
     public function event()
     {
         return $this->belongsTo(Event::class);
+    }
+
+    public function ticketType()
+    {
+        return $this->belongsTo(TicketType::class);
+    }
+
+    public function agency()
+    {
+        return $this->belongsTo(Agency::class);
+    }
+
+    public function tickets()
+    {
+        return $this->hasMany(Ticket::class);
     }
 }

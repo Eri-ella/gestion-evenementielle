@@ -3,6 +3,7 @@ import 'package:evenement_app/models/notification_item.dart';
 import 'package:evenement_app/services/api_service.dart';
 import 'package:evenement_app/theme/app_theme.dart';
 import 'package:evenement_app/widgets/app_bottom_nav.dart';
+import 'package:evenement_app/widgets/ticket_widgets.dart';
 import 'package:flutter/material.dart';
 
 class NotificationsPage extends StatefulWidget {
@@ -25,11 +26,14 @@ class _NotificationsPageState extends State<NotificationsPage> {
     _loadNotifications();
   }
 
-  Future<void> _loadNotifications() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  // silent = true : on rafraîchit sans remplacer la liste par un spinner.
+  Future<void> _loadNotifications({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
 
     try {
       final items = await _api.getNotifications();
@@ -42,6 +46,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
       setState(() {
         _notifications = notifications;
         _loading = false;
+        _error = null;
       });
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -63,7 +68,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
     try {
       await _api.markNotificationRead(notification.id);
-      await _loadNotifications();
+      await _loadNotifications(silent: true);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Notification marquée comme lue.')),
@@ -72,6 +77,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Action impossible pour le moment.')),
+      );
     } finally {
       if (mounted) setState(() => _busyId = null);
     }
@@ -90,7 +100,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Notifications')),
+      appBar: colorAppBar('Notifications'),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -112,54 +122,70 @@ class _NotificationsPageState extends State<NotificationsPage> {
             )
           : _notifications.isEmpty
           ? const Center(child: Text('Aucune notification.'))
-          : RefreshIndicator(
-              onRefresh: _loadNotifications,
-              child: ListView.separated(
-                padding: const EdgeInsets.all(8),
-                itemCount: _notifications.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 4),
-                itemBuilder: (context, index) {
-                  final notification = _notifications[index];
-                  final busy = _busyId == notification.id;
-                  return Card(
-                    child: ListTile(
-                      leading: Container(
-                        width: 12,
-                        height: 12,
-                        decoration: BoxDecoration(
-                          color: notification.isRead
-                              ? const Color(0xFFD0D5DD)
-                              : AppTheme.success,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      title: Text(
-                        notification.message,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      subtitle: Text(
-                        '${notification.isRead ? 'Lu' : 'Non lu'} • '
-                        '${_formatDate(notification.createdAt)}',
-                      ),
-                      trailing: notification.isRead
-                          ? const Icon(
-                              Icons.check_circle,
-                              color: AppTheme.success,
-                            )
-                          : TextButton(
-                              onPressed: busy
-                                  ? null
-                                  : () => _markAsRead(notification),
-                              child: Text(
-                                busy ? 'Patientez...' : 'Marquer comme lu',
-                              ),
+          : Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: RefreshIndicator(
+                  onRefresh: () => _loadNotifications(silent: true),
+                  child: ListView.separated(
+                    padding: const EdgeInsets.all(8),
+                    itemCount: _notifications.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 4),
+                    itemBuilder: (context, index) {
+                      final notification = _notifications[index];
+                      final busy = _busyId == notification.id;
+                      return Card(
+                        // Les non lues ressortent sur un fond jaune clair.
+                        color: notification.isRead
+                            ? Colors.white
+                            : const Color(0xFFFFF4D9),
+                        child: ListTile(
+                          leading: CircleAvatar(
+                            backgroundColor: notification.isRead
+                                ? AppTheme.background
+                                : AppTheme.accent,
+                            foregroundColor: notification.isRead
+                                ? const Color(0xFF667085)
+                                : Colors.white,
+                            child: Icon(
+                              notification.isRead
+                                  ? Icons.notifications_none
+                                  : Icons.notifications_active,
                             ),
-                      onTap: notification.isRead
-                          ? null
-                          : () => _markAsRead(notification),
-                    ),
-                  );
-                },
+                          ),
+                          title: Text(
+                            notification.message,
+                            style: TextStyle(
+                              fontWeight: notification.isRead
+                                  ? FontWeight.w500
+                                  : FontWeight.w700,
+                            ),
+                          ),
+                          subtitle: Text(
+                            '${notification.isRead ? 'Lu' : 'Non lu'} • '
+                            '${_formatDate(notification.createdAt)}',
+                          ),
+                          trailing: notification.isRead
+                              ? const Icon(
+                                  Icons.check_circle,
+                                  color: AppTheme.success,
+                                )
+                              : TextButton(
+                                  onPressed: busy
+                                      ? null
+                                      : () => _markAsRead(notification),
+                                  child: Text(
+                                    busy ? 'Patientez...' : 'Marquer comme lu',
+                                  ),
+                                ),
+                          onTap: notification.isRead
+                              ? null
+                              : () => _markAsRead(notification),
+                        ),
+                      );
+                    },
+                  ),
+                ),
               ),
             ),
       bottomNavigationBar: const AppBottomNav(selectedIndex: 2),

@@ -13,6 +13,7 @@ class Announcement extends Model
         'event_id',
         'title',
         'message',
+        'image_path',
     ];
 
     // L'annonce appartient à un événement.

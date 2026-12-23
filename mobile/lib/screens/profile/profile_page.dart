@@ -3,6 +3,8 @@ import 'package:evenement_app/models/user.dart';
 import 'package:evenement_app/services/api_service.dart';
 import 'package:evenement_app/theme/app_theme.dart';
 import 'package:evenement_app/widgets/app_bottom_nav.dart';
+import 'package:evenement_app/widgets/role_badge.dart';
+import 'package:evenement_app/widgets/ticket_widgets.dart';
 import 'package:flutter/material.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -61,17 +63,12 @@ class _ProfilePageState extends State<ProfilePage> {
     Navigator.pushReplacementNamed(context, '/login');
   }
 
-  String _roleLabel(String role) {
-    if (role.isEmpty) return '';
-    return role[0].toUpperCase() + role.substring(1);
-  }
-
   @override
   Widget build(BuildContext context) {
     final user = _user;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Profil')),
+      appBar: colorAppBar('Profil'),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -91,73 +88,95 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ),
             )
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Card(
-                    child: Column(
-                      children: [
-                        const Padding(
-                          padding: EdgeInsets.all(16),
-                          child: Row(
-                            children: [
-                              CircleAvatar(
-                                radius: 28,
-                                backgroundColor: Color(0xFFE8EAF4),
-                                foregroundColor: AppTheme.primary,
-                                child: Icon(Icons.person, size: 30),
-                              ),
-                              SizedBox(width: 14),
-                              Expanded(
-                                child: Text(
-                                  'Informations personnelles',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 16,
-                                  ),
-                                ),
-                              ),
+          : Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // En-tête à la couleur de l'espace de l'utilisateur.
+                      Container(
+                        padding: const EdgeInsets.all(24),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              AppTheme.roleColor(user!.role),
+                              AppTheme.adminColor,
                             ],
                           ),
+                          borderRadius: BorderRadius.circular(24),
                         ),
-                        const Divider(height: 1),
-                        ListTile(
-                          leading: const Icon(Icons.badge_outlined),
-                          title: const Text('Nom'),
-                          subtitle: Text(user!.name),
+                        child: Column(
+                          children: [
+                            const CircleAvatar(
+                              radius: 40,
+                              backgroundColor: AppTheme.mango,
+                              foregroundColor: AppTheme.primary,
+                              child: Icon(Icons.person, size: 44),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              user.name,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 22,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: RoleBadge(role: user.role),
+                            ),
+                          ],
                         ),
-                        ListTile(
-                          leading: const Icon(Icons.email_outlined),
-                          title: const Text('Email'),
-                          subtitle: Text(user.email),
+                      ),
+                      const SizedBox(height: 16),
+                      Card(
+                        child: Column(
+                          children: [
+                            ListTile(
+                              leading: const Icon(
+                                Icons.email_outlined,
+                                color: AppTheme.accent,
+                              ),
+                              title: const Text('Email'),
+                              subtitle: Text(user.email),
+                            ),
+                            if (user.role == 'organizer')
+                              ListTile(
+                                leading: const Icon(
+                                  Icons.verified_user_outlined,
+                                  color: AppTheme.success,
+                                ),
+                                title: const Text('Compte organisateur'),
+                                subtitle: Text(
+                                  user.isVerified ? 'Vérifié' : 'Non vérifié',
+                                ),
+                              ),
+                          ],
                         ),
-                        ListTile(
-                          leading: const Icon(Icons.workspace_premium_outlined),
-                          title: const Text('Rôle'),
-                          subtitle: Text(_roleLabel(user.role)),
+                      ),
+                      const SizedBox(height: 20),
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Colors.red.shade700,
                         ),
-                        ListTile(
-                          leading: const Icon(
-                            Icons.verified_user_outlined,
-                            color: AppTheme.success,
-                          ),
-                          title: const Text('Compte organisateur'),
-                          subtitle: Text(
-                            user.isVerified ? 'Vérifié' : 'Non vérifié',
-                          ),
-                        ),
-                      ],
-                    ),
+                        onPressed: _busy ? null : _logout,
+                        icon: const Icon(Icons.logout),
+                        label: Text(_busy ? 'Déconnexion...' : 'Déconnexion'),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 20),
-                  FilledButton.icon(
-                    onPressed: _busy ? null : _logout,
-                    icon: const Icon(Icons.logout),
-                    label: Text(_busy ? 'Déconnexion...' : 'Déconnexion'),
-                  ),
-                ],
+                ),
               ),
             ),
       bottomNavigationBar: const AppBottomNav(selectedIndex: 3),
