@@ -169,8 +169,8 @@ class _MyTicketsPageState extends State<MyTicketsPage> {
               ),
             ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppTheme.accent,
-        foregroundColor: AppTheme.primary,
+        backgroundColor: AppTheme.primary,
+        foregroundColor: AppTheme.onPrimary,
         onPressed: () => Navigator.pushNamed(context, '/tickets'),
         icon: const Icon(Icons.add),
         label: const Text('Réserver'),

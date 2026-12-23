@@ -32,8 +32,7 @@ class EventCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final date = DateTime.tryParse(event.startDate)?.toLocal();
-
-    return Card(
+    final card = Card(
       clipBehavior: Clip.antiAlias,
       shape: const _TicketShape(notchFromBottom: _stubHeight),
       child: InkWell(
@@ -41,20 +40,23 @@ class EventCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  LeafPattern(eventId: event.id),
-                  if (event.imageUrl != null) ...[
-                    Image.network(
-                      event.imageUrl!,
-                      fit: BoxFit.cover,
-                      webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-                      errorBuilder: (_, _, _) => LeafPattern(eventId: event.id),
-                    ),
+            SizedBox(
+              height: 140,
+              child: ClipRect(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    LeafPattern(eventId: event.id),
+                    if (event.imageUrl != null)
+                      Image.network(
+                        event.imageUrl!,
+                        fit: BoxFit.cover,
+                        webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+                        errorBuilder: (_, _, _) =>
+                            LeafPattern(eventId: event.id),
+                      ),
                   ],
-                ],
+                ),
               ),
             ),
             ColoredBox(
@@ -126,8 +128,8 @@ class EventCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: AppTheme.primary,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 22,
                 ),
               ),
             ),
@@ -135,6 +137,34 @@ class EventCard extends StatelessWidget {
         ),
       ),
     );
+
+    return event.isPast
+        ? ColorFiltered(
+            colorFilter: const ColorFilter.matrix(<double>[
+              .2126,
+              .7152,
+              .0722,
+              0,
+              0,
+              .2126,
+              .7152,
+              .0722,
+              0,
+              0,
+              .2126,
+              .7152,
+              .0722,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+            ]),
+            child: card,
+          )
+        : card;
   }
 }
 

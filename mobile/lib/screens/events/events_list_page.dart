@@ -76,16 +76,41 @@ class _EventsListPageState extends State<EventsListPage> {
       ..._events.map((event) => event.category),
     }.toList();
     final query = _search.text.trim().toLowerCase();
-    final filtered = _events.where((event) {
-      final matchesCity =
-          query.isEmpty || event.city.toLowerCase().contains(query);
-      final matchesCategory =
-          _category == 'Tous' || event.category == _category;
-      return matchesCity && matchesCategory;
-    }).toList();
+    final filtered =
+        _events.where((event) {
+          final matchesCity =
+              query.isEmpty || event.city.toLowerCase().contains(query);
+          final matchesCategory =
+              _category == 'Tous' || event.category == _category;
+          return matchesCity && matchesCategory;
+        }).toList()..sort((a, b) {
+          if (a.isPast == b.isPast) return 0;
+          return a.isPast ? 1 : -1;
+        });
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Événements')),
+      appBar: AppBar(
+        toolbarHeight: 96,
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'ChillZie',
+              style: TextStyle(
+                fontSize: 34,
+                fontWeight: FontWeight.w900,
+                height: 1,
+              ),
+            ),
+            SizedBox(height: 6),
+            Text(
+              'Sors. Vibre. Chill.',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -159,7 +184,7 @@ class _EventsListPageState extends State<EventsListPage> {
                                   maxCrossAxisExtent: 240,
                                   crossAxisSpacing: 12,
                                   mainAxisSpacing: 12,
-                                  childAspectRatio: 0.72,
+                                  childAspectRatio: 0.62,
                                 ),
                             itemCount: filtered.length,
                             itemBuilder: (context, index) {

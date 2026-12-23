@@ -39,6 +39,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Gestion événementielle',
       theme: AppTheme.light,
+      debugShowCheckedModeBanner: false,
       initialRoute: '/',
       // Toutes les routes nommées de l'application.
       routes: {
