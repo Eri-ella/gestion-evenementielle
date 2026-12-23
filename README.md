@@ -24,7 +24,7 @@ gestion-evenementielle/
 ├── mobile/                   Application Flutter
 ├── docs/
 │   ├── API_CONTRAT.md        Contrat d'interface de l'API
-│   ├── ChillZie_Groupe6.pdf  Présentation du projet, membres et routes
+│   ├── ChillZie_Groupe11.pdf  Présentation du projet, membres et routes
 │   └── STATUS.md             État détaillé du projet
 └── README.md                 Présentation générale
 ```
@@ -82,11 +82,11 @@ Mot de passe commun : `password`
 ## Documentation
 
 - [Contrat de l'API](docs/API_CONTRAT.md)
-- [Présentation PDF ChillZie_Groupe6](docs/ChillZie_Groupe6.pdf)
+- [Présentation PDF ChillZie_Groupe11](docs/ChillZie_Groupe11.pdf)
 - [État du projet](docs/STATUS.md)
 - [Guide de collaboration](CONTRIBUTING.md)
 
-## Groupe 6
+## Groupe 11
 
 - MIASSI Aryx
 - AKOUEDENOUDJE Manuela
