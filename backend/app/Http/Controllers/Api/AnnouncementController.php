@@ -47,13 +47,19 @@ class AnnouncementController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'message' => ['required', 'string'],
+            'image' => ['nullable', 'image', 'max:4096'],
         ]);
 
-        $announcement = DB::transaction(function () use ($event, $validated) {
+        $imagePath = $request->hasFile('image')
+            ? $request->file('image')->store('announcements', 'public')
+            : null;
+
+        $announcement = DB::transaction(function () use ($event, $validated, $imagePath) {
             $announcement = Announcement::create([
                 'event_id' => $event->id,
                 'title' => $validated['title'],
                 'message' => $validated['message'],
+                'image_path' => $imagePath,
             ]);
 
             // Une notification par abonné (la colonne message est limitée à 255 caractères).
@@ -92,6 +98,7 @@ class AnnouncementController extends Controller
             'event_id' => $announcement->event_id,
             'title' => $announcement->title,
             'message' => $announcement->message,
+            'image_url' => $announcement->image_path ? asset('storage/' . $announcement->image_path) : null,
             'created_at' => $announcement->created_at?->toIso8601ZuluString(),
         ];
     }

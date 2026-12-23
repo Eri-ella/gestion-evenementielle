@@ -56,3 +56,4 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/events/{id}/reserve', [ReservationController::class, 'store']);
     });
 });
+require __DIR__ . '/billets.php';

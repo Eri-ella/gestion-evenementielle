@@ -35,7 +35,7 @@ class EspacesParRoleTest extends TestCase
 
         Sanctum::actingAs($participant);
         $this->postJson("/api/events/{$event->id}/subscribe")->assertCreated();
-        $this->postJson("/api/events/{$event->id}/reserve", ['quantity' => 3])->assertCreated();
+        $this->postJson("/api/events/{$event->id}/reserve", ['quantity' => 3, 'payment_method' => 'card'])->assertCreated();
         $this->getJson('/api/organizer/dashboard')->assertForbidden();
 
         Sanctum::actingAs($organizer);

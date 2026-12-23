@@ -58,7 +58,7 @@ class ParcoursDemoTest extends TestCase
             ->assertStatus(422)
             ->assertJsonValidationErrors('quantity');
 
-        $response = $this->postJson("/api/events/{$event->id}/reserve", ['quantity' => 2])
+        $response = $this->postJson("/api/events/{$event->id}/reserve", ['quantity' => 2, 'payment_method' => 'card'])
             ->assertCreated()
             ->assertJsonPath('data.event_title', 'Concert Live');
 
